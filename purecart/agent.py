@@ -48,8 +48,8 @@ class Agent:
             '"fiber_g": 0, "sugar_g": 0, "sodium_mg": 0}], '
             '"combos": [{"name": "meal name", "codes": ["barcode", "barcode"], "note": "one line"}]}. '
             "Only use codes the tool returned. Two or three combos, using only those codes. "
-            "Per-serving macros are estimates and will be labeled that way. Omit a macro you don't know "
-            "instead of writing zero for all of them. Do not include a score field."
+            "Do not invent calories or macros. The app attaches Open Food Facts nutrition "
+            "when it has it. Do not include a score field."
         )
         return self._run(history, instructions, ModelCart)
 
@@ -108,8 +108,9 @@ class Agent:
             "There is no restaurant dataset. These are estimates. "
             "Skip novelty items and plain lettuce-only orders that nobody would actually buy. "
             "For each order, call score_ingredients with rubric fast_food. "
-            "Include a customization tip such as skipping a sauce, and the ingredient list "
-            "and macros after that tip. "
+            "Include a customization tip such as skipping a sauce. "
+            "You may leave calories empty. A separate search fills published nutrition, "
+            "and an unsourced number is labeled an estimate. "
             "Reply with JSON: "
             '{"restaurant": "", "note": "one sentence saying these are estimates", '
             '"orders": [{"name": "", "ingredients": "", "why": "two sentences", "serving": "", '

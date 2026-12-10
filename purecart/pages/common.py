@@ -200,7 +200,7 @@ def example_banner() -> None:
         return
     show_note(
         "Saved example, not a live reply. Scores are still computed from the ingredient list. "
-        "Per-serving numbers in the example are labeled as estimates."
+        "Nutrition on packaged items is Open Food Facts when we have it."
     )
 
 
@@ -250,8 +250,8 @@ def render_card(card, rank: str = "") -> None:
         pills.append('<span class="pill pill-cert">Certified</span>')
     else:
         pills.append('<span class="pill pill-muted">Not certified</span>')
-    if card.data_source == "ai_estimate":
-        pills.append('<span class="pill pill-muted">AI estimate</span>')
+    if card.macros.source == "estimate":
+        pills.append('<span class="pill pill-muted">Estimate</span>')
     if card.confidence == "low":
         pills.append('<span class="pill pill-muted">Low confidence</span>')
     if rank:
@@ -270,8 +270,9 @@ def render_card(card, rank: str = "") -> None:
     bits.append(_macros_html(card.macros))
     if card.sugar_line:
         bits.append(f'<p class="pc-source">{html.escape(card.sugar_line)}</p>')
-    if card.macro_line and card.macro_line != card.sugar_line:
+    if card.macro_line and card.macro_line not in {card.sugar_line, card.macros.source_label}:
         bits.append(f'<p class="pc-source">{html.escape(card.macro_line)}</p>')
+    bits.append(_source_html(card))
     bits.append(f'<p class="pc-ings">{card.ingredients_html}</p>')
     if card.why:
         bits.append(f'<p class="pc-why">{html.escape(card.why)}</p>')
@@ -282,10 +283,31 @@ def render_card(card, rank: str = "") -> None:
         if card.tip_delta:
             tip += " " + html.escape(card.tip_delta)
         bits.append(f'<p class="pc-tip">{tip}</p>')
-    if card.source_label:
-        bits.append(f'<p class="pc-source">{html.escape(card.source_label)}</p>')
+    if (
+        card.data_source == "open_food_facts"
+        and card.macros.source not in {"open_food_facts", ""}
+        and card.macros.source != "unavailable"
+    ):
+        bits.append('<p class="pc-source">Ingredients from Open Food Facts</p>')
     bits.append("</div>")
     st.markdown("".join(bits), unsafe_allow_html=True)
+
+
+def _source_html(card) -> str:
+    macros = card.macros
+    if macros is None or not macros.source_label:
+        if card.data_source == "open_food_facts":
+            return '<p class="pc-source">Open Food Facts</p>'
+        return ""
+    lines = [f'<p class="pc-source">{html.escape(macros.source_label)}</p>']
+    url = macros.source_url or ""
+    if macros.source != "estimate" and (url.startswith("https://") or url.startswith("http://")):
+        if " " not in url and '"' not in url:
+            host = url.split("/")[2] if url.count("/") >= 2 else url
+            lines.append(
+                f'<p class="pc-source">Source: <a href="{html.escape(url)}">{html.escape(host)}</a></p>'
+            )
+    return "".join(lines)
 
 
 def _macros_html(macros) -> str:

@@ -9,10 +9,13 @@ from purecart.cart import (
     hydrate_cart,
     hydrate_plan,
     infer_days,
+    view_from_facts,
     wants_vegan,
     wants_vegetarian,
 )
 from purecart.grok_client import GrokError, MissingKeyError
+from purecart.nutrition import OffClient, chain_match
+from purecart.published import match_item, published_nutrition
 from purecart.retrieval import tokens
 from purecart.schemas import CheckResult, FastFoodResult, ModelCheck
 
@@ -33,11 +36,12 @@ def _solid(query: str, hit) -> bool:
 
 
 class Service:
-    def __init__(self, catalog, index, knowledge, client=None):
+    def __init__(self, catalog, index, knowledge, client=None, off=None):
         self.catalog = catalog
         self.index = index
         self.knowledge = knowledge
         self.client = client
+        self.off = off if off is not None else OffClient()
         self.agent = Agent(client, index, knowledge) if client else None
 
     def check_product(self, query: str, history: list[dict] | None = None) -> CheckResult:
@@ -59,6 +63,10 @@ class Service:
         if hits and _solid(query, hits[0]):
             return self._known_product(hits[0], history)
 
+        outside = self._from_off_search(query)
+        if outside is not None:
+            return outside
+
         if self.agent is None:
             return CheckResult(
                 kind="missing",
@@ -72,32 +80,35 @@ class Service:
             estimated = self.agent.estimate_product(query, history)
         except GrokError:
             raise
-        return self._from_estimate(estimated)
+        return self._from_estimate(estimated, query)
 
     def _known_product(self, product, history) -> CheckResult:
         why = ""
-        macros = None
         note = ""
         if self.agent is not None:
             try:
                 explained = self.agent.explain_product(product, history)
                 why = explained.why
-                macros = clean_macros(explained.model_dump(), explained.serving)
             except GrokError as exc:
                 note = exc.message
+        macros = self._facts_for_product(product)
         card = card_from_product(product, why=why, macros=macros)
         alternatives = [
             card_from_product(other) for other in self.index.alternatives(product, limit=3)
         ]
         return CheckResult(kind="card", message=note, card=card, alternatives=alternatives)
 
-    def _from_estimate(self, estimated: ModelCheck) -> CheckResult:
+    def _from_estimate(self, estimated: ModelCheck, query: str) -> CheckResult:
         if not (estimated.ingredients or "").strip() and not estimated.name:
             return CheckResult(
                 kind="missing",
                 message="I couldn't find that, and I don't have a confident estimate either.",
             )
-        macros = clean_macros(estimated.model_dump(), estimated.serving)
+        macros = self._menu_or_estimate(
+            estimated.brand or query,
+            estimated.name or query,
+            clean_macros(estimated.model_dump(), estimated.serving),
+        )
         card = card_from_estimate(
             name=estimated.name or "Estimated item",
             brand=estimated.brand or "Restaurant",
@@ -132,6 +143,7 @@ class Service:
         store = store_from_history(history)
         model = self.agent.grocery(history, store, days)
         grocery = hydrate_cart(model, self.catalog, text, store, days)
+        self._fill_nutrition(grocery)
         if wants_vegan(text) or wants_vegetarian(text):
             # hydrate already filtered. Mention it when the list survived.
             if grocery.items and "vegetarian" not in grocery.intro.lower() and "vegan" not in grocery.intro.lower():
@@ -157,11 +169,14 @@ class Service:
         if not restaurant:
             raise GrokError("Type a restaurant name to search its menu.")
         model = self.agent.fast_food(restaurant, history or [])
+        names = [raw.name for raw in model.orders if raw.name]
+        looked = self._menu_table(model.restaurant or restaurant, names)
         orders = []
         for raw in model.orders:
             if not (raw.ingredients or "").strip():
                 continue
-            macros = clean_macros(raw.model_dump(), raw.serving)
+            found = match_item(looked, raw.name)
+            macros = view_from_facts(found) if found else clean_macros(raw.model_dump(), raw.serving)
             tip_fields = {
                 "calories": raw.tip_calories,
                 "protein_g": raw.tip_protein_g,
@@ -197,6 +212,94 @@ class Service:
             note=note,
             orders=orders,
         )
+
+    def _fill_nutrition(self, grocery) -> None:
+        """Live Open Food Facts lookup for list items the local table does not cover."""
+        from purecart.catalog import product_from_fields
+
+        kept = []
+        for item in grocery.items:
+            if item.macros.source == "open_food_facts" and item.macros.calories is not None:
+                kept.append(item)
+                continue
+            facts = self.off.by_code(item.id)
+            product = self.catalog.get(item.id)
+            if facts is None or product is None:
+                kept.append(item)
+                continue
+            refreshed = product_from_fields(
+                code=product.code,
+                name=product.name,
+                brand=product.brand,
+                category=product.category,
+                ingredients=product.ingredients,
+                nova=product.nova,
+                sugars_100g=product.sugars_100g,
+                added_sugars_100g=product.added_sugars_100g,
+                quantity=product.quantity,
+                scans=product.scans,
+                stores=product.stores,
+                reliable=product.reliable,
+                facts=facts,
+            )
+            if not refreshed.score.certified:
+                continue
+            card = card_from_product(
+                refreshed,
+                quantity=item.quantity,
+                reason=item.reason,
+                why=item.why,
+                macros=view_from_facts(facts),
+            )
+            kept.append(card)
+        grocery.items = kept
+
+    def _facts_for_product(self, product):
+        if getattr(product, "facts", None) is not None:
+            return view_from_facts(product.facts)
+        facts = self.off.by_code(product.code)
+        return view_from_facts(facts) if facts else None
+
+    def _from_off_search(self, query: str):
+        if chain_match(query):
+            return None
+        try:
+            hits = self.off.search(query, limit=5)
+        except (TimeoutError, OSError):
+            return None
+        query_tokens = tokens(query)
+        for hit in hits:
+            blob = f"{hit['name']} {hit['brand']}".lower()
+            if query_tokens and not all(token in blob for token in query_tokens):
+                continue
+            if not (hit.get("ingredients") or "").strip():
+                continue
+            card = card_from_estimate(
+                name=hit["name"],
+                brand=(hit.get("brand") or "").split(",")[0],
+                ingredients=hit["ingredients"],
+                why="",
+                item_type="packaged",
+                macros=view_from_facts(hit["facts"]),
+                rubric="grocery",
+                card_id=hit["code"] or hit["name"],
+            )
+            return CheckResult(kind="card", card=card)
+        return None
+
+    def _menu_table(self, restaurant: str, names: list[str]) -> dict:
+        if self.client is None:
+            return {}
+        try:
+            return published_nutrition(self.client, restaurant, names)
+        except GrokError:
+            return {}
+
+    def _menu_or_estimate(self, restaurant: str, name: str, fallback):
+        found = match_item(self._menu_table(restaurant, [name]), name)
+        if found is not None:
+            return view_from_facts(found)
+        return fallback
 
 
 def _choice_cards(hits, query: str):

@@ -59,7 +59,9 @@ class HashEmbedder:
         rows = np.zeros((len(texts), self.dim), dtype="float32")
         for i, text in enumerate(texts):
             for token in tokens(text) or ["empty"]:
-                rows[i, hash(token) % self.dim] += 1.0
+                # hashlib, not hash(): the builtin is salted per process.
+                bucket = int.from_bytes(hashlib.md5(token.encode()).digest()[:2], "little")
+                rows[i, bucket % self.dim] += 1.0
         norms = np.linalg.norm(rows, axis=1, keepdims=True)
         norms[norms == 0] = 1
         return rows / norms

@@ -8,8 +8,9 @@ from functools import lru_cache
 
 from purecart.config import CATEGORY_META
 from purecart.ingredients import IngredientReport, looks_like_meat, split_ingredients
+from purecart.nutrition import NutritionFacts, load_nutrition_table
 from purecart.paths import PRODUCTS_CSV
-from purecart.scoring import ScoreBreakdown, score_product
+from purecart.scoring import Nutrition, ScoreBreakdown, score_product
 
 _NUTRITION_NOISE = re.compile(
     r"calories|daily (?:diet|value)|serving|contributes|nutrition",
@@ -35,6 +36,7 @@ class Product:
     reliable: bool
     is_meat: bool
     score: ScoreBreakdown
+    facts: NutritionFacts | None = None
 
     @property
     def report(self) -> IngredientReport:
@@ -140,14 +142,29 @@ def product_from_fields(
     stores: str = "",
     reliable: bool = True,
     rubric: str = "grocery",
+    facts: NutritionFacts | None = None,
 ) -> Product:
     item_type, group = meta_for(category, name)
     meat = looks_like_meat(name, category, ingredients)
+    nutrition = None
+    if facts is not None and facts.calories is not None:
+        nutrition = Nutrition(
+            serving=facts.serving,
+            calories=facts.calories,
+            protein_g=facts.protein_g,
+            carbs_g=facts.carbs_g,
+            fat_g=facts.fat_g,
+            fiber_g=facts.fiber_g,
+            sugar_g=facts.sugar_g,
+            sodium_mg=facts.sodium_mg,
+            source="open_food_facts",
+        )
     scored = score_product(
         ingredients,
         nova_group=nova,
         sugars_100g=sugars_100g,
         added_sugars_100g=added_sugars_100g,
+        nutrition=nutrition,
         item_type=item_type,
         category=category,
         name=name,
@@ -172,6 +189,7 @@ def product_from_fields(
         reliable=reliable,
         is_meat=meat,
         score=scored,
+        facts=facts,
     )
 
 
@@ -212,6 +230,7 @@ def load_catalog(path=None) -> Catalog:
         word_rows.append(words)
         word_counts.update(words)
 
+    table = load_nutrition_table() if path is None else {}
     products = []
     for item, words in zip(prepared, word_rows):
         reliable = list_is_reliable(
@@ -221,7 +240,9 @@ def load_catalog(path=None) -> Catalog:
             word_counts,
             len(prepared),
         )
-        products.append(product_from_fields(reliable=reliable, **item))
+        products.append(
+            product_from_fields(reliable=reliable, facts=table.get(item["code"]), **item)
+        )
     return Catalog(products)
 
 

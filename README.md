@@ -51,11 +51,20 @@ PureCart Certified means 80 or above, a readable ingredient list, and none of th
 
 Fast food uses a looser rubric so orders can be compared inside one restaurant. Processing counts less, and the plate's protein, sugar, and sodium count more. The page says so. The same additive list still blocks certification.
 
-## What is from the dataset, and what is estimated
+## What is from a source, and what is an estimate
 
-Packaged products, ingredient lists, NOVA group, and sugars per 100 g come from Open Food Facts. The extract does not include calories, protein, fat, fiber, or sodium, so those per-serving numbers are Grok estimates when a key is set, and the card says so. Daily meal-plan totals add those per-serving numbers up in Python.
+Packaged products, ingredient lists, NOVA group, and sugars per 100 g come from the Open Food Facts extract in `data/products.csv`. Calories, protein, carbs, fat, fiber, sugar, and sodium for those barcodes are filled from the Open Food Facts product API into `data/nutrition.json` by `scripts/backfill_nutrition.py`. The copy in the repo is a partial run of that script (it resumes, and it stays under about one request a second so Open Food Facts does not rate-limit it). The app reads the file first. A barcode that is not in it is looked up live, cached under `.cache/off/` (gitignored), and estimated only if that lookup misses or the numbers fail the sanity check.
 
-If a search does not match anything in the index, the whole card is an estimate and labeled that way. Fast food is not in the dataset, so those orders are estimates too.
+Each card says where the numbers came from: **Open Food Facts**, **Published by** the chain, **Web source**, or **Estimate**. An estimate never gets a source link. Numbers that are negative or that do not roughly match the 4 / 4 / 9 calorie rule are not shown as sourced.
+
+Fast food is not in the extract. Those orders use Grok's server-side web search (`web_search` on the Responses API, model `grok-4.7` unless `XAI_MODEL` is set) and keep the cited URL. A known chain is searched on its own site first.
+
+Daily meal-plan totals add the per-serving numbers up in Python.
+
+```bash
+python scripts/backfill_nutrition.py
+python scripts/smoke_test.py   # needs XAI_API_KEY; does not print it
+```
 
 The short "why" notes pull from the markdown notes in `knowledge/` (chunked, embedded, retrieved) plus the flags from the ingredient rules. With no API key, the note is a template built from those flags.
 

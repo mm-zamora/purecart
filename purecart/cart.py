@@ -117,7 +117,8 @@ def clean_macros(fields: dict, serving: str = "") -> MacroView | None:
         fiber_g=num("fiber_g"),
         sugar_g=num("sugar_g"),
         sodium_mg=num("sodium_mg"),
-        source="ai_estimate",
+        source="estimate",
+        source_label="Estimate",
     )
 
 
@@ -132,20 +133,49 @@ def _sugar_line(product) -> str:
     return "Open Food Facts: " + ", ".join(parts) + "."
 
 
+def view_from_facts(facts) -> MacroView:
+    return MacroView(
+        serving=facts.serving,
+        calories=facts.calories,
+        protein_g=facts.protein_g,
+        carbs_g=facts.carbs_g,
+        fat_g=facts.fat_g,
+        fiber_g=facts.fiber_g,
+        sugar_g=facts.sugar_g,
+        sodium_mg=facts.sodium_mg,
+        source=facts.source,
+        source_label=facts.source_label,
+        source_url=facts.source_url,
+    )
+
+
+def _macro_line(macros: MacroView | None, fallback: str) -> str:
+    if macros is None or macros.calories is None:
+        return fallback
+    if macros.source == "open_food_facts":
+        return ""
+    if macros.source == "published":
+        name = macros.source_label.replace("Published by ", "")
+        return f"From {name} nutrition info."
+    if macros.source == "web":
+        return "Web source."
+    return "Grok estimate."
+
+
 def card_from_product(product, *, quantity="", reason="", why="", macros=None) -> Card:
     score = product.score
     if not why:
         why = template_why(
             product.name, score.total, score.certified, score.disqualifiers, score.sugar_basis
         )
-    if macros is not None:
-        macro_line = "Per-serving calories and macros are an AI estimate. " + score.sugar_basis
-    else:
+    if macros is None and getattr(product, "facts", None) is not None:
+        macros = view_from_facts(product.facts)
+    if macros is None:
         macros = MacroView()
-        macro_line = score.macro_basis
+    macro_line = _macro_line(macros, score.macro_basis)
     confidence = score.confidence
-    source = "From Open Food Facts"
-    if confidence == "low":
+    source = macros.source_label or "Open Food Facts"
+    if confidence == "low" and macros.source != "open_food_facts":
         source += " · low confidence, the ingredient list looks incomplete"
     return Card(
         id=product.code,
@@ -186,7 +216,7 @@ def card_from_estimate(
     card_id: str = "",
 ) -> Card:
     nutrition = None
-    if macros is not None:
+    if macros is not None and macros.calories is not None:
         nutrition = Nutrition(
             serving=macros.serving,
             calories=macros.calories,
@@ -196,7 +226,7 @@ def card_from_estimate(
             fiber_g=macros.fiber_g,
             sugar_g=macros.sugar_g,
             sodium_mg=macros.sodium_mg,
-            source="ai_estimate",
+            source=_scoring_source(macros.source),
         )
     scored = score_product(
         ingredients,
@@ -224,7 +254,7 @@ def card_from_estimate(
                 fiber_g=tip_macros.fiber_g,
                 sugar_g=tip_macros.sugar_g,
                 sodium_mg=tip_macros.sodium_mg,
-                source="ai_estimate",
+                source=_scoring_source(tip_macros.source),
             )
         tipped = score_product(
             tip_ingredients,
@@ -250,18 +280,28 @@ def card_from_estimate(
         color=scored.color,
         certified=scored.certified,
         disqualifiers=list(scored.disqualifiers),
-        macros=macros or MacroView(source="ai_estimate"),
+        macros=macros or MacroView(source="estimate", source_label="Estimate"),
         sugar_line=scored.sugar_basis,
-        macro_line="These per-serving numbers are an AI estimate, not a restaurant or package label.",
+        macro_line=_macro_line(macros, "Grok estimate."),
         confidence=confidence,
-        source_label="AI estimate, not from a label",
+        source_label=(macros.source_label if macros and macros.source_label else "Estimate"),
         tip=_clip(tip, 240),
         tip_score=tip_score,
         tip_color=tip_color,
         tip_macros=tip_macros,
         tip_delta=tip_delta,
-        data_source="ai_estimate",
+        data_source=(
+            macros.source
+            if macros and macros.source in {"published", "web", "open_food_facts"}
+            else "estimate"
+        ),
     )
+
+
+def _scoring_source(source: str) -> str:
+    if source == "estimate":
+        return "ai_estimate"
+    return source or "ai_estimate"
 
 
 def macro_delta(before: MacroView | None, after: MacroView | None) -> str:
@@ -310,7 +350,7 @@ def hydrate_cart(model: ModelCart, catalog, user_text: str, store: str | None, d
             continue
         if per_group.get(product.group, 0) >= 3:
             continue
-        macros = clean_macros(raw.model_dump(), raw.serving)
+        macros = view_from_facts(product.facts) if product.facts is not None else clean_macros(raw.model_dump(), raw.serving)
         why = raw.why.strip() or template_why(
             product.name,
             product.score.total,
@@ -441,7 +481,7 @@ def daily_totals(day: DayPlan, cards_by_id: dict[str, Card]) -> DayTotals:
             protein += (macros.protein_g or 0) * servings
             carbs += (macros.carbs_g or 0) * servings
             fat += (macros.fat_g or 0) * servings
-            if macros.source == "ai_estimate":
+            if macros.source in {"ai_estimate", "estimate"}:
                 estimated = True
     return DayTotals(calories, protein, carbs, fat, estimated, skipped)
 
@@ -488,7 +528,9 @@ def fast_food_note() -> str:
     return (
         "Scores on this page use a fast-food rubric, so processing counts less "
         "and the plate's protein, sugar, and sodium count more. Compare them "
-        "inside this restaurant, not against a bag of oats. Numbers are AI estimates."
+        "inside this restaurant, not against a bag of oats. "
+        "Numbers come from the chain's published nutrition when a source is found, "
+        "and are marked Estimate when they are not."
     )
 
 

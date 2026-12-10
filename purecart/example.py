@@ -41,7 +41,7 @@ def load_example_state(catalog):
         14,
     )
     plan = hydrate_plan(plan_model, grocery.items)
-    check = Service(catalog, None, None, None)._from_estimate(check_model)
+    check = Service(catalog, None, None, None)._from_estimate(check_model, "McDonald's Big Mac")
 
     orders = []
     for raw in food_model.orders:

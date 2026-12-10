@@ -44,6 +44,14 @@ class LLMMessage:
     tool_calls: list[ToolCall] = field(default_factory=list)
 
 
+@dataclass
+class WebSearchReply:
+    """Text from a Responses API call that was allowed to use web_search, plus cited URLs."""
+
+    text: str
+    urls: list[str] = field(default_factory=list)
+
+
 def extract_json(text: str) -> dict:
     """Pull the JSON object out of a reply, including fenced blocks."""
     raw = (text or "").strip()
@@ -160,12 +168,44 @@ class GrokClient:
     def _create(self, kwargs):
         return self._client.chat.completions.create(**kwargs)
 
+    def web_search(self, prompt: str, allowed_domains: list[str] | None = None) -> WebSearchReply:
+        """Server-side web search on the Responses API. Model is grok-4.7 unless overridden.
+
+        The tool is ``{"type": "web_search"}``. Domain filters, when used, are
+        passed as ``filters.allowed_domains`` (at most five).
+        """
+        from openai import APIConnectionError, APITimeoutError, AuthenticationError, RateLimitError
+
+        tool = {"type": "web_search"}
+        if allowed_domains:
+            tool["filters"] = {"allowed_domains": list(allowed_domains)[:5]}
+        try:
+            response = self._client.responses.create(
+                model=self.model,
+                input=[{"role": "user", "content": prompt}],
+                tools=[tool],
+            )
+        except APITimeoutError as exc:
+            raise GrokError("Grok took too long to answer. Try again in a moment.") from exc
+        except AuthenticationError as exc:
+            raise GrokError("That API key was rejected. Check XAI_API_KEY and try again.") from exc
+        except RateLimitError as exc:
+            raise GrokError("Grok is busy right now. Wait a few seconds and try again.") from exc
+        except APIConnectionError as exc:
+            raise GrokError("Grok couldn't be reached. Check your connection and try again.") from exc
+        except Exception as exc:
+            raise GrokError("Grok couldn't be reached. Check your connection and try again.") from exc
+        payload = response.model_dump() if hasattr(response, "model_dump") else {}
+        text = getattr(response, "output_text", None) or _response_text(payload)
+        return WebSearchReply(text=text or "", urls=_response_urls(payload, text or ""))
+
 
 class ScriptedClient:
     """Replies queued up by tests. Same methods as GrokClient."""
 
-    def __init__(self, replies: list[LLMMessage]):
+    def __init__(self, replies: list[LLMMessage], searches: list | None = None):
         self._replies = list(replies)
+        self._searches = list(searches or [])
         self.calls = []
 
     def complete(self, messages, *, tools=None, json_mode: bool = False) -> LLMMessage:
@@ -173,6 +213,55 @@ class ScriptedClient:
         if not self._replies:
             raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
         return self._replies.pop(0)
+
+    def web_search(self, prompt: str, allowed_domains: list[str] | None = None) -> WebSearchReply:
+        self.calls.append({"web_search": True, "domains": allowed_domains})
+        if not self._searches:
+            raise GrokError("Grok took too long to answer. Try again in a moment.")
+        item = self._searches.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+def _response_text(payload: dict) -> str:
+    if payload.get("output_text"):
+        return str(payload["output_text"])
+    parts = []
+    for item in payload.get("output") or []:
+        if not isinstance(item, dict):
+            continue
+        if item.get("content") and isinstance(item["content"], str):
+            parts.append(item["content"])
+        for block in item.get("content") or []:
+            if isinstance(block, dict) and block.get("text"):
+                parts.append(str(block["text"]))
+    return "\n".join(parts)
+
+
+def _response_urls(payload: dict, text: str) -> list[str]:
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in {"url", "uri"} and isinstance(value, str) and value.startswith("http"):
+                    found.append(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(payload)
+    # Keep order, drop duplicates.
+    seen = set()
+    urls = []
+    for url in found:
+        if url not in seen:
+            seen.add(url)
+            urls.append(url)
+    return urls
 
 
 def parse_model(message: LLMMessage, schema: type[BaseModel]) -> BaseModel:

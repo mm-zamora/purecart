@@ -330,10 +330,12 @@ def score_product(
     if _has_serving_macros(nutrition):
         macro_points = _score_macros_from_serving(item_type, nutrition)
         source = nutrition.source if nutrition else "ai_estimate"
-        if source == "ai_estimate":
+        if source in {"ai_estimate", "estimate"}:
             macro_basis = "Macro balance uses per-serving numbers estimated by the assistant, not a label."
         elif source == "open_food_facts":
-            macro_basis = "Macro balance uses per-serving numbers from the dataset."
+            macro_basis = "Macro balance uses nutrition from Open Food Facts."
+        elif source == "published":
+            macro_basis = "Macro balance uses the chain's published nutrition."
         else:
             macro_basis = "Macro balance uses the per-serving numbers attached to this item."
     else:

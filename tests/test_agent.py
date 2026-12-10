@@ -5,7 +5,10 @@ import json
 import pytest
 
 from purecart.cart import card_from_product, clean_macros, daily_totals, hydrate_plan, violates_diet
+from pathlib import Path
+
 from purecart.catalog import Catalog, product_from_fields
+from purecart.nutrition import OffClient
 from purecart.grok_client import GrokError, LLMMessage, ScriptedClient, ToolCall, extract_json
 from purecart.knowledge import KnowledgeBase
 from purecart.retrieval import HashEmbedder, ProductIndex
@@ -45,7 +48,8 @@ def _service(replies, products):
     index.build()
     knowledge = KnowledgeBase(HashEmbedder())
     knowledge.build()
-    return Service(catalog, index, knowledge, ScriptedClient(replies)), catalog
+    off = OffClient(cache_dir=Path("/tmp/purecart-off-test"), opener=lambda url, timeout: {"status": 0})
+    return Service(catalog, index, knowledge, ScriptedClient(replies), off=off), catalog
 
 
 def test_extract_json_reads_a_fenced_block():
@@ -91,7 +95,7 @@ def test_grocery_keeps_real_certified_codes_and_drops_invented_ones():
     assert grocery.items[0].certified
     assert grocery.items[0].score == _oats().score.total
     assert grocery.items[0].macros.calories == 150
-    assert grocery.items[0].macros.source == "ai_estimate"
+    assert grocery.items[0].macros.source == "estimate"
     assert grocery.items[0].data_source == "open_food_facts"
     assert grocery.combos == []  # the combo lost its second real item
     assert grocery.days == 14
@@ -229,7 +233,9 @@ def test_fast_food_orders_are_ranked_by_the_python_score():
     result = service.find_fast_food("Chipotle", [{"role": "user", "content": "Chipotle"}])
     assert result.orders[0].name == "Grilled chicken plate"
     assert result.orders[0].score >= result.orders[1].score
-    assert result.orders[0].data_source == "ai_estimate"
+    assert result.orders[0].data_source == "estimate"
+    assert result.orders[0].macros.source_label == "Estimate"
+    assert not result.orders[0].macros.source_url
     assert result.orders[1].certified is False
     assert result.orders[1].tip_score is not None
     assert "Estimated change" in result.orders[1].tip_delta

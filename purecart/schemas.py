@@ -16,7 +16,9 @@ class MacroView(_Loose):
     fiber_g: float | None = None
     sugar_g: float | None = None
     sodium_mg: float | None = None
-    source: str = "unavailable"
+    source: str = "unavailable"  # open_food_facts, published, web, estimate, unavailable
+    source_label: str = ""
+    source_url: str = ""
 
 
 class Card(_Loose):
