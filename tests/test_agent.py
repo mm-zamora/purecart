@@ -176,6 +176,26 @@ def test_daily_totals_add_up_servings():
     assert totals.estimated is True
 
 
+def test_one_week_is_repeated_to_fill_two_weeks():
+    card = card_from_product(
+        _oats(),
+        macros=clean_macros({"calories": 150, "protein_g": 5, "carbs_g": 27, "fat_g": 3}),
+    )
+    model = ModelPlan(
+        days=[
+            ModelDay(day=n, title=f"Day {n}", breakfast=[ModelUse(code="111", servings=1)])
+            for n in range(1, 8)
+        ]
+    )
+    plan = hydrate_plan(model, [card], days=14)
+    assert len(plan.days) == 14
+    assert plan.days[7].title == "Day 8"
+    assert plan.days[7].breakfast[0].id == "111"
+    assert daily_totals(plan.days[0], {"111": card}).calories == daily_totals(
+        plan.days[7], {"111": card}
+    ).calories
+
+
 def test_plan_servings_are_clamped_and_unknown_codes_drop():
     card = card_from_product(_oats())
     model = ModelPlan(

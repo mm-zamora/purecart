@@ -102,15 +102,27 @@ def get_model() -> str:
 
 
 class GrokClient:
-    def __init__(self, api_key: str, model: str | None = None, timeout: float = 75):
+    def __init__(self, api_key: str, model: str | None = None, timeout: float = 75, max_retries: int = 2):
         if not api_key:
             raise MissingKeyError()
         from openai import OpenAI
 
         self.model = model or DEFAULT_MODEL
-        self._client = OpenAI(api_key=api_key, base_url=API_BASE, timeout=timeout)
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self._client = OpenAI(
+            api_key=api_key, base_url=API_BASE, timeout=timeout, max_retries=max_retries
+        )
 
-    def complete(self, messages, *, tools=None, json_mode: bool = False) -> LLMMessage:
+    def complete(
+        self,
+        messages,
+        *,
+        tools=None,
+        json_mode: bool = False,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> LLMMessage:
         from openai import (
             APIConnectionError,
             APITimeoutError,
@@ -132,7 +144,7 @@ class GrokClient:
             kwargs["response_format"] = {"type": "json_object"}
 
         try:
-            response = self._create(kwargs)
+            response = self._create(kwargs, timeout=timeout, max_retries=max_retries)
         except APITimeoutError as exc:
             raise GrokError("Grok took too long to answer. Try again in a moment.") from exc
         except AuthenticationError as exc:
@@ -145,7 +157,7 @@ class GrokClient:
             if "response_format" in kwargs:
                 kwargs.pop("response_format")
                 try:
-                    response = self._create(kwargs)
+                    response = self._create(kwargs, timeout=timeout, max_retries=max_retries)
                 except Exception as exc:
                     raise GrokError("Grok couldn't be reached. Check your connection and try again.") from exc
             else:
@@ -165,8 +177,14 @@ class GrokClient:
             )
         return LLMMessage(content=choice.content, tool_calls=calls)
 
-    def _create(self, kwargs):
-        return self._client.chat.completions.create(**kwargs)
+    def _create(self, kwargs, timeout: float | None = None, max_retries: int | None = None):
+        client = self._client
+        if timeout is not None or max_retries is not None:
+            client = self._client.with_options(
+                timeout=self.timeout if timeout is None else timeout,
+                max_retries=self.max_retries if max_retries is None else max_retries,
+            )
+        return client.chat.completions.create(**kwargs)
 
     def web_search(self, prompt: str, allowed_domains: list[str] | None = None) -> WebSearchReply:
         """Server-side web search on the Responses API. Model is grok-4.7 unless overridden.
@@ -208,8 +226,18 @@ class ScriptedClient:
         self._searches = list(searches or [])
         self.calls = []
 
-    def complete(self, messages, *, tools=None, json_mode: bool = False) -> LLMMessage:
-        self.calls.append({"tools": bool(tools), "json_mode": json_mode})
+    def complete(
+        self,
+        messages,
+        *,
+        tools=None,
+        json_mode: bool = False,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> LLMMessage:
+        self.calls.append(
+            {"tools": bool(tools), "json_mode": json_mode, "timeout": timeout, "max_retries": max_retries}
+        )
         if not self._replies:
             raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
         return self._replies.pop(0)

@@ -14,12 +14,17 @@ def _prompt(restaurant: str, names: list[str]) -> str:
     return (
         f"Look up published nutrition for these items at {restaurant}. "
         "Use web search and prefer the restaurant's own nutrition page. "
+        "Some chains, including Chipotle, publish nutrition per ingredient rather than per order. "
+        "When that is the case, add the standard portions that make up the order and cite that page. "
+        "Chipotle's US sheet is "
+        "https://www.chipotle.com/content/dam/chipotle/menu/nutrition/US-Nutrition-Facts-Paper-Menu-3-2025.pdf. "
         "Reply with JSON only, no markdown:\n"
         '{"items": [{"name": "", "found": true, "serving": "", "calories": 0, '
         '"protein_g": 0, "carbs_g": 0, "fat_g": 0, "fiber_g": 0, "sugar_g": 0, '
         '"sodium_mg": 0, "source_url": ""}]}\n'
-        "Set found to false when you cannot find a published number. Do not guess. "
-        "sodium_mg is milligrams. Calories are kilocalories.\n"
+        "Set found to true when the number is printed or is the sum of printed ingredient portions. "
+        "Set found to false when the page does not support the number. Do not invent a figure. "
+        "Put the page you used in source_url. sodium_mg is milligrams. Calories are kilocalories.\n"
         f"Items:\n{listed}"
     )
 

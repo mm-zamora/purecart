@@ -243,19 +243,55 @@ def chain_match(restaurant: str):
     return None
 
 
+def _url_key(url: str) -> str:
+    parsed = urllib.parse.urlparse(url.split("?")[0])
+    return (parsed.netloc.lower() + parsed.path).rstrip("/").lower()
+
+
+def _source_rank(url: str) -> tuple:
+    """Prefer the public English site over a dev host or a Spanish path."""
+    parsed = urllib.parse.urlparse(url)
+    host = parsed.netloc.lower()
+    path = parsed.path.lower()
+    score = 0
+    if host.startswith("www."):
+        score += 4
+    if host.startswith(("dev.", "stage.", "staging.")) or ".dev." in host or ".stage." in host:
+        score -= 6
+    if "/us/en-us/" in path or path.rstrip("/").endswith("/us/en-us"):
+        score += 3
+    if "/us/es-us/" in path or "/es-us/" in path:
+        score -= 3
+    return (score, url)
+
+
 def pick_source_url(cited: list[str], suggested: str = "") -> str:
-    """A URL counts only when the search response actually cited it."""
+    """A URL counts only when the search response actually cited it.
+
+    If Grok named a URL and that exact address was cited, use it. Otherwise
+    stay on the same site when we can, and prefer www and an English /us/en-us/
+    path over dev, stage, or a Spanish page.
+    """
     clean = []
     for url in cited:
         if isinstance(url, str) and url.startswith("http"):
             clean.append(url.split("?")[0])
-    if suggested and suggested.startswith("http"):
-        suggested_host = urllib.parse.urlparse(suggested).netloc.lower()
+    if not clean:
+        return ""
+    if suggested.startswith("http"):
+        wanted = _url_key(suggested)
         for url in clean:
-            host = urllib.parse.urlparse(url).netloc.lower()
-            if suggested_host and (suggested_host in host or host in suggested_host):
+            if _url_key(url) == wanted:
                 return url
-    return clean[0] if clean else ""
+        suggested_host = urllib.parse.urlparse(suggested).netloc.lower().removeprefix("www.")
+        same_site = []
+        for url in clean:
+            host = urllib.parse.urlparse(url).netloc.lower().removeprefix("www.")
+            if suggested_host and (suggested_host in host or host in suggested_host):
+                same_site.append(url)
+        if same_site:
+            clean = same_site
+    return max(clean, key=_source_rank)
 
 
 def label_external_facts(fields: dict, cited_urls: list[str], restaurant: str) -> NutritionFacts | None:

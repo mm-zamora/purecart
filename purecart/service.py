@@ -157,7 +157,7 @@ class Service:
         if not grocery.items:
             raise GrokError("Add a few items to the list before building a plan.")
         model = self.agent.meal_plan(history, grocery.items, grocery.days)
-        plan = hydrate_plan(model, grocery.items)
+        plan = hydrate_plan(model, grocery.items, days=grocery.days)
         if not plan.days:
             raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
         return plan

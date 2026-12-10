@@ -58,17 +58,27 @@ class Agent:
             {"code": card.id, "name": card.name, "group": card.group, "quantity": card.quantity}
             for card in cards
         ]
+        # Two weeks is the same week twice. A shorter JSON reply finishes in time.
+        ask_for = min(7, days) if days else 7
         instructions = (
-            f"Turn the current grocery list into a {days}-day plan. Use only these products: "
+            f"Turn the current grocery list into a {ask_for}-day plan. Use only these products: "
             + json.dumps(catalog)
             + ". Each day needs breakfast, lunch, dinner, and snacks. "
             "Reply with JSON: "
             '{"days": [{"day": 1, "title": "Day 1", "breakfast": [{"code": "barcode", "servings": 1}], '
             '"lunch": [], "dinner": [], "snacks": [], "note": "optional"}]} . '
+            f"Write at most {ask_for} days. If a longer plan was requested, the app repeats this week. "
             "Servings are floats between 0.25 and 3. Do not add products that are not in the list. "
             "Do not compute daily calorie totals. The app adds those up."
         )
-        return self._run(history, instructions, ModelPlan)
+        return self._run(
+            history,
+            instructions,
+            ModelPlan,
+            timeout=180,
+            max_retries=1,
+            use_tools=False,
+        )
 
     def explain_product(self, product, history: list[dict]) -> ModelExplain:
         flags = ", ".join(product.score.disqualifiers) or "none"
@@ -109,8 +119,9 @@ class Agent:
             "Skip novelty items and plain lettuce-only orders that nobody would actually buy. "
             "For each order, call score_ingredients with rubric fast_food. "
             "Include a customization tip such as skipping a sauce. "
-            "You may leave calories empty. A separate search fills published nutrition, "
-            "and an unsourced number is labeled an estimate. "
+            "Give a best-effort estimate of the calories and macros for each order and for the tip. "
+            "If a published page is found later, those numbers replace the estimate. "
+            "Otherwise it stays labeled Estimate. "
             "Reply with JSON: "
             '{"restaurant": "", "note": "one sentence saying these are estimates", '
             '"orders": [{"name": "", "ingredients": "", "why": "two sentences", "serving": "", '
@@ -123,7 +134,16 @@ class Agent:
         )
         return self._run(history, instructions, ModelFastFood)
 
-    def _run(self, history, instructions: str, schema):
+    def _run(
+        self,
+        history,
+        instructions: str,
+        schema,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        use_tools: bool = True,
+    ):
         messages = [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": instructions}]
         for message in history[-8:]:
             role = message.get("role")
@@ -131,17 +151,22 @@ class Agent:
             if role in {"user", "assistant"} and content:
                 messages.append({"role": role, "content": content})
 
+        limits = {"timeout": timeout, "max_retries": max_retries}
+        if not use_tools:
+            reply = self.client.complete(messages, tools=None, json_mode=True, **limits)
+            return self._parse(messages, reply, schema, **limits)
+
         for _ in range(4):
-            reply = self.client.complete(messages, tools=TOOLS, json_mode=False)
+            reply = self.client.complete(messages, tools=TOOLS, json_mode=False, **limits)
             if not reply.tool_calls:
-                return self._parse(messages, reply, schema)
+                return self._parse(messages, reply, schema, **limits)
             messages.append(assistant_dict(reply))
-            for call in reply.tool_calls:
-                payload = self.tools.call(call.name, call.arguments)
+            for tool_call in reply.tool_calls:
+                payload = self.tools.call(tool_call.name, tool_call.arguments)
                 messages.append(
                     {
                         "role": "tool",
-                        "tool_call_id": call.id,
+                        "tool_call_id": tool_call.id,
                         "content": json.dumps(payload),
                     }
                 )
@@ -152,10 +177,10 @@ class Agent:
                 "content": "Stop using tools and reply with the JSON object only.",
             }
         )
-        reply = self.client.complete(messages, tools=None, json_mode=True)
-        return self._parse(messages, reply, schema)
+        reply = self.client.complete(messages, tools=None, json_mode=True, **limits)
+        return self._parse(messages, reply, schema, **limits)
 
-    def _parse(self, messages, reply, schema):
+    def _parse(self, messages, reply, schema, **call):
         try:
             return parse_model(reply, schema)
         except (ValueError, ValidationError, json.JSONDecodeError):
@@ -166,7 +191,7 @@ class Agent:
                     "content": "That was not valid JSON for the schema. Reply again with only one JSON object.",
                 }
             )
-            second = self.client.complete(messages, tools=None, json_mode=True)
+            second = self.client.complete(messages, tools=None, json_mode=True, **call)
             try:
                 return parse_model(second, schema)
             except (ValueError, ValidationError, json.JSONDecodeError) as exc:

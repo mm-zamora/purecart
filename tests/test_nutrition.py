@@ -7,8 +7,9 @@ import pytest
 from purecart.catalog import Catalog, product_from_fields
 from purecart.grok_client import GrokError, LLMMessage, ScriptedClient, WebSearchReply
 from purecart.knowledge import KnowledgeBase
-from purecart.nutrition import OffClient, check_macros, facts_from_off_payload
-from purecart.published import published_nutrition
+from purecart.cart import clean_macros
+from purecart.nutrition import OffClient, check_macros, facts_from_off_payload, pick_source_url
+from purecart.published import _prompt, published_nutrition
 from purecart.retrieval import HashEmbedder, ProductIndex
 from purecart.service import Service
 
@@ -78,6 +79,39 @@ def test_inconsistent_off_payload_is_not_kept():
     payload = _off_body(500, 0, 0, 0)
     assert facts_from_off_payload(payload) is None
     assert check_macros(500, 0, 0, 0) == "inconsistent"
+
+
+def test_exact_cited_url_beats_the_first_link_on_the_domain():
+    cited = [
+        "https://www.mcdonalds.com/us/es-us/full-menu.html",
+        "https://www.mcdonalds.com/us/en-us/full-menu.html",
+    ]
+    chosen = pick_source_url(cited, "https://www.mcdonalds.com/us/en-us/full-menu.html?item=bigmac")
+    assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+
+def test_without_an_exact_match_prefer_www_and_english():
+    cited = [
+        "https://dev.mcdonalds.com/us/en-us/full-menu.html",
+        "https://www.mcdonalds.com/us/es-us/full-menu.html",
+        "https://stage.mcdonalds.com/us/en-us/full-menu.html",
+        "https://www.mcdonalds.com/us/en-us/full-menu.html",
+    ]
+    chosen = pick_source_url(cited, "https://www.mcdonalds.com/nutrition")
+    assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+
+def test_zero_calories_are_treated_as_missing():
+    assert clean_macros({"calories": 0, "protein_g": 10, "carbs_g": 0, "fat_g": 0}) is None
+    kept = clean_macros({"calories": 120, "protein_g": 8, "carbs_g": 10, "fat_g": 4})
+    assert kept is not None
+    assert kept.calories == 120
+
+
+def test_chipotle_prompt_asks_for_a_sum_of_the_ingredient_sheet():
+    text = _prompt("Chipotle", ["Chicken bowl"])
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in text
+    assert "standard portions" in text
 
 
 def test_published_chipotle_page_is_labeled_and_linked():
