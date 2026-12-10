@@ -119,15 +119,14 @@ def test_malformed_json_is_retried_once():
     assert service.client.calls[1]["json_mode"] is True
 
 
-def test_a_second_bad_reply_is_a_friendly_error():
+def test_a_second_bad_reply_still_returns_a_list():
     service, _catalog = _service(
         [LLMMessage(content="nope"), LLMMessage(content="still nope")],
         [_oats()],
     )
-    with pytest.raises(GrokError) as caught:
-        service.build_cart([{"role": "user", "content": "oats"}])
-    assert "couldn't read" in caught.value.message.lower()
-    assert "Traceback" not in caught.value.message
+    grocery = service.build_cart([{"role": "user", "content": "oats"}])
+    assert grocery.items
+    assert grocery.items[0].id == "111"
 
 
 def test_vegetarian_request_drops_meat():
@@ -174,6 +173,26 @@ def test_daily_totals_add_up_servings():
     assert totals.carbs_g == 81
     assert totals.fat_g == 9
     assert totals.estimated is True
+
+
+def test_one_week_is_repeated_to_fill_two_weeks():
+    card = card_from_product(
+        _oats(),
+        macros=clean_macros({"calories": 150, "protein_g": 5, "carbs_g": 27, "fat_g": 3}),
+    )
+    model = ModelPlan(
+        days=[
+            ModelDay(day=n, title=f"Day {n}", breakfast=[ModelUse(code="111", servings=1)])
+            for n in range(1, 8)
+        ]
+    )
+    plan = hydrate_plan(model, [card], days=14)
+    assert len(plan.days) == 14
+    assert plan.days[7].title == "Day 8"
+    assert plan.days[7].breakfast[0].id == "111"
+    assert daily_totals(plan.days[0], {"111": card}).calories == daily_totals(
+        plan.days[7], {"111": card}
+    ).calories
 
 
 def test_plan_servings_are_clamped_and_unknown_codes_drop():
@@ -230,7 +249,7 @@ def test_fast_food_orders_are_ranked_by_the_python_score():
     }
     payload = {"restaurant": "Chipotle", "note": "Estimates.", "orders": [worse, better]}
     service, _catalog = _service([LLMMessage(content=json.dumps(payload))], [_oats()])
-    result = service.find_fast_food("Chipotle", [{"role": "user", "content": "Chipotle"}])
+    result = service.find_fast_food("Corner Diner", [{"role": "user", "content": "Corner Diner"}])
     assert result.orders[0].name == "Grilled chicken plate"
     assert result.orders[0].score >= result.orders[1].score
     assert result.orders[0].data_source == "estimate"

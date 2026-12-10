@@ -7,8 +7,9 @@ import pytest
 from purecart.catalog import Catalog, product_from_fields
 from purecart.grok_client import GrokError, LLMMessage, ScriptedClient, WebSearchReply
 from purecart.knowledge import KnowledgeBase
-from purecart.nutrition import OffClient, check_macros, facts_from_off_payload
-from purecart.published import published_nutrition
+from purecart.cart import clean_macros
+from purecart.nutrition import OffClient, check_macros, facts_from_off_payload, pick_source_url
+from purecart.published import _prompt, published_nutrition
 from purecart.retrieval import HashEmbedder, ProductIndex
 from purecart.service import Service
 
@@ -78,6 +79,51 @@ def test_inconsistent_off_payload_is_not_kept():
     payload = _off_body(500, 0, 0, 0)
     assert facts_from_off_payload(payload) is None
     assert check_macros(500, 0, 0, 0) == "inconsistent"
+
+
+def test_exact_cited_url_beats_the_first_link_on_the_domain():
+    cited = [
+        "https://www.mcdonalds.com/us/es-us/full-menu.html",
+        "https://www.mcdonalds.com/us/en-us/full-menu.html",
+    ]
+    chosen = pick_source_url(cited, "https://www.mcdonalds.com/us/en-us/full-menu.html?item=bigmac")
+    assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+
+def test_without_an_exact_match_prefer_www_and_english():
+    cited = [
+        "https://dev.mcdonalds.com/us/en-us/full-menu.html",
+        "https://www.mcdonalds.com/us/es-us/full-menu.html",
+        "https://stage.mcdonalds.com/us/en-us/full-menu.html",
+        "https://www.mcdonalds.com/us/en-us/full-menu.html",
+    ]
+    chosen = pick_source_url(cited, "https://www.mcdonalds.com/nutrition")
+    assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+
+def test_chipotle_sheet_sums_a_chicken_bowl():
+    from purecart.chipotle import facts_for_order
+
+    facts = facts_for_order(
+        "Chicken bowl chicken, cilantro-lime white rice, black beans, fajita vegetables, tomato salsa"
+    )
+    assert facts is not None
+    assert facts.source_label == "Published by Chipotle"
+    assert facts.calories == 180 + 210 + 130 + 20 + 25
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in facts.source_url
+
+
+def test_zero_calories_are_treated_as_missing():
+    assert clean_macros({"calories": 0, "protein_g": 10, "carbs_g": 0, "fat_g": 0}) is None
+    kept = clean_macros({"calories": 120, "protein_g": 8, "carbs_g": 10, "fat_g": 4})
+    assert kept is not None
+    assert kept.calories == 120
+
+
+def test_chipotle_prompt_asks_for_a_sum_of_the_ingredient_sheet():
+    text = _prompt("Chipotle", ["Chicken bowl"])
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in text
+    assert "standard portions" in text
 
 
 def test_published_chipotle_page_is_labeled_and_linked():
@@ -180,6 +226,27 @@ def test_inconsistent_search_numbers_are_an_estimate_without_a_link():
     assert facts["chicken bowl"].source_url == ""
 
 
+def test_known_chains_show_orders_without_grok():
+    from purecart.menus import local_fast_food
+
+    chipotle = local_fast_food("Chipotle")
+    assert chipotle is not None
+    assert chipotle.orders
+    bowl = next(order for order in chipotle.orders if order.name == "Chicken bowl")
+    assert bowl.macros.source_label == "Published by Chipotle"
+    assert bowl.macros.calories == 180 + 210 + 130 + 20 + 25 + 5
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in bowl.macros.source_url
+
+    mcdonalds = local_fast_food("chick fil a")
+    assert mcdonalds is not None and mcdonalds.restaurant == "Chick-fil-A"
+    big_mac = local_fast_food("Big Mac")
+    assert big_mac is not None
+    assert big_mac.restaurant == "McDonald's"
+    assert any(order.name == "Big Mac" for order in big_mac.orders)
+    assert all(order.macros.calories for order in big_mac.orders)
+    assert big_mac.orders[0].macros.source_label == "Estimate"
+
+
 def test_fast_food_page_uses_the_cited_nutrition():
     product = product_from_fields(
         code="1",
@@ -240,7 +307,7 @@ def test_fast_food_page_uses_the_cited_nutrition():
         ScriptedClient([model], searches=[search]),
         off=OffClient(cache_dir=index.cache_dir, opener=lambda url, timeout: {"status": 0}),
     )
-    result = service.find_fast_food("Chipotle", [{"role": "user", "content": "Chipotle"}])
+    result = service.find_fast_food("Corner Diner", [{"role": "user", "content": "Corner Diner"}])
     card = result.orders[0]
     assert card.macros.calories == 540
     assert card.macros.source_label == "Published by Chipotle"

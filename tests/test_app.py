@@ -30,6 +30,12 @@ def test_pages_render_and_the_missing_key_is_friendly(monkeypatch):
     assert "Fast Food Finder" in visible
     assert "fast-food rubric" in visible.lower()
 
+    app.chat_input[0].set_value("Chipotle").run()
+    assert not app.exception
+    after = _visible(app)
+    assert "Chicken bowl" in after
+    assert "Published by Chipotle" in after
+
     # Submitting without a key stays on the page and explains how to connect.
     app.sidebar.radio[0].set_value("Smart Cart").run()
     app.chat_input[0].set_value("oats for two weeks").run()

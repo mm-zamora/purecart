@@ -4,7 +4,8 @@ import streamlit as st
 
 from purecart.cart import fast_food_note
 from purecart.exports import orders_text
-from purecart.grok_client import GrokError, MissingKeyError, get_api_key
+from purecart.grok_client import GrokError, get_api_key
+from purecart.menus import local_fast_food
 from purecart.pages.common import (
     example_banner,
     get_service,
@@ -35,18 +36,28 @@ def render_fast_food() -> None:
     prompt = st.chat_input("Chipotle, Chick-fil-A, McDonald's…")
     if not prompt:
         if result is None:
-            st.caption("There is no fast-food dataset here, so these orders are estimates.")
+            st.caption(
+                "Chipotle, McDonald's, Chick-fil-A, and the other big chains show orders here without a key."
+            )
         return
 
     st.session_state.ff_messages.append({"role": "user", "content": prompt})
     st.session_state.ff_note = ""
-    if not get_api_key():
-        st.session_state.ff_note = MissingKeyError().message
+    ready = local_fast_food(prompt)
+    if ready is None and not get_api_key():
+        st.session_state.ff_note = (
+            "I can show Chipotle, McDonald's, Chick-fil-A, Wendy's, Burger King, "
+            "Taco Bell, Subway, Starbucks, Panera, and Dunkin' without a key. "
+            "Connect a Grok key for a restaurant that isn't on that list."
+        )
         st.rerun()
     try:
-        with st.spinner("Checking the menu…"):
-            service = get_service()
-            result = service.find_fast_food(prompt, st.session_state.ff_messages)
+        if ready is not None:
+            result = ready
+        else:
+            with st.spinner("Checking the menu…"):
+                service = get_service()
+                result = service.find_fast_food(prompt, st.session_state.ff_messages)
         st.session_state.ff_result = result
         count = len(result.orders)
         reply = f"Here are {count} orders at {result.restaurant}, ranked on the fast-food rubric."

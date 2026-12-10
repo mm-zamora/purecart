@@ -106,7 +106,9 @@ def clean_macros(fields: dict, serving: str = "") -> MacroView | None:
         return value
 
     calories = num("calories")
-    if calories is None or calories > 1800:
+    # Zero is not a real serving. Sparkling water from Open Food Facts can be
+    # zero; an estimate of 0 just means the number was left blank.
+    if calories is None or calories <= 0 or calories > 1800:
         return None
     return MacroView(
         serving=_clip(serving or fields.get("serving") or "", 80),
@@ -414,16 +416,20 @@ def _uses(raw_uses, allowed: set[str]) -> list[ServingUse]:
     return cleaned
 
 
-def hydrate_plan(model: ModelPlan, cards: list[Card]) -> MealPlan:
+def _copy_uses(uses: list[ServingUse]) -> list[ServingUse]:
+    return [ServingUse(id=use.id, servings=use.servings) for use in uses]
+
+
+def hydrate_plan(model: ModelPlan, cards: list[Card], days: int | None = None) -> MealPlan:
     allowed = {card.id for card in cards}
-    days = []
+    built = []
     for raw in model.days[:14]:
         try:
             number = int(raw.day)
         except (TypeError, ValueError):
-            number = len(days) + 1
+            number = len(built) + 1
         title = _clip(raw.title, 40) or f"Day {number}"
-        days.append(
+        built.append(
             DayPlan(
                 day=number,
                 title=title,
@@ -432,6 +438,61 @@ def hydrate_plan(model: ModelPlan, cards: list[Card]) -> MealPlan:
                 dinner=_uses(raw.dinner, allowed),
                 snacks=_uses(raw.snacks, allowed),
                 note=_clip(raw.note, 200),
+            )
+        )
+    # A two-week request only asks the model for one week. Repeat that week
+    # so the list stays short enough to come back, and total each day here.
+    target = days if days and days > 0 else 0
+    if target > len(built) and built:
+        seed = list(built)
+        while len(built) < min(target, 14):
+            src = seed[len(built) % len(seed)]
+            number = len(built) + 1
+            built.append(
+                DayPlan(
+                    day=number,
+                    title=f"Day {number}",
+                    breakfast=_copy_uses(src.breakfast),
+                    lunch=_copy_uses(src.lunch),
+                    dinner=_copy_uses(src.dinner),
+                    snacks=_copy_uses(src.snacks),
+                    note=src.note,
+                )
+            )
+    return MealPlan(days=built)
+
+
+def plan_from_list(grocery: GroceryList) -> MealPlan:
+    """A week of meals from the list itself, repeated if they asked for longer.
+
+    Used when the assistant does not come back with a plan. Totals are still
+    computed later from these servings.
+    """
+    by_group: dict[str, list] = {}
+    for item in grocery.items:
+        by_group.setdefault(item.group, []).append(item)
+
+    def take(group: str, index: int, skip: set[str]) -> list[ServingUse]:
+        choices = [item for item in by_group.get(group, []) if item.id not in skip]
+        if not choices:
+            return []
+        chosen = choices[index % len(choices)]
+        skip.add(chosen.id)
+        return [ServingUse(id=chosen.id, servings=1)]
+
+    target = min(14, grocery.days or 7)
+    days = []
+    for index in range(target):
+        used: set[str] = set()
+        days.append(
+            DayPlan(
+                day=index + 1,
+                title=f"Day {index + 1}",
+                breakfast=take("grains and carbs", index, used) + take("dairy or alternatives", index, used),
+                lunch=take("proteins", index, used) + take("produce", index, used),
+                dinner=take("proteins", index + 1, used) + take("grains and carbs", index + 1, used),
+                snacks=take("snacks", index, used) or take("produce", index + 1, used),
+                note="Arranged from the list.",
             )
         )
     return MealPlan(days=days)
