@@ -249,7 +249,7 @@ def test_fast_food_orders_are_ranked_by_the_python_score():
     }
     payload = {"restaurant": "Chipotle", "note": "Estimates.", "orders": [worse, better]}
     service, _catalog = _service([LLMMessage(content=json.dumps(payload))], [_oats()])
-    result = service.find_fast_food("Chipotle", [{"role": "user", "content": "Chipotle"}])
+    result = service.find_fast_food("Corner Diner", [{"role": "user", "content": "Corner Diner"}])
     assert result.orders[0].name == "Grilled chicken plate"
     assert result.orders[0].score >= result.orders[1].score
     assert result.orders[0].data_source == "estimate"

@@ -117,7 +117,6 @@ class Agent:
             f"Suggest 4 realistic orders at {restaurant} for someone trying to eat better. "
             "There is no restaurant dataset. These are estimates. "
             "Skip novelty items and plain lettuce-only orders that nobody would actually buy. "
-            "For each order, call score_ingredients with rubric fast_food. "
             "Include a customization tip such as skipping a sauce. "
             "Give a best-effort estimate of the calories and macros for each order and for the tip. "
             "If a published page is found later, those numbers replace the estimate. "
@@ -130,9 +129,16 @@ class Agent:
             '"tip_ingredients": "", "tip_calories": 0, "tip_protein_g": 0, "tip_carbs_g": 0, '
             '"tip_fat_g": 0, "tip_fiber_g": 0, "tip_sugar_g": 0, "tip_sodium_mg": 0, '
             '"confidence": "medium"}]} . '
-            "Do not include a score field."
+            "Do not include a score field. Reply with the JSON object only."
         )
-        return self._run(history, instructions, ModelFastFood, timeout=45, max_retries=0)
+        return self._run(
+            history,
+            instructions,
+            ModelFastFood,
+            timeout=40,
+            max_retries=0,
+            use_tools=False,
+        )
 
     def _run(
         self,

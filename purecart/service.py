@@ -1,7 +1,7 @@
 """Page-level operations: search locally, then ask Grok only for the rest."""
 
 from purecart.agent import Agent, store_from_history
-from purecart.chipotle import facts_for_order, sample_orders
+from purecart.chipotle import facts_for_order
 from purecart.cart import (
     card_from_estimate,
     card_from_product,
@@ -17,6 +17,7 @@ from purecart.cart import (
     wants_vegetarian,
 )
 from purecart.grok_client import GrokError, MissingKeyError
+from purecart.menus import local_fast_food
 from purecart.nutrition import OffClient, chain_match
 from purecart.published import match_item, published_nutrition
 from purecart.retrieval import tokens
@@ -169,11 +170,14 @@ class Service:
         return plan
 
     def find_fast_food(self, query: str, history: list[dict] | None = None) -> FastFoodResult:
-        if self.agent is None:
-            raise MissingKeyError()
         restaurant = (query or "").strip()
         if not restaurant:
             raise GrokError("Type a restaurant name to search its menu.")
+        ready = local_fast_food(restaurant)
+        if ready is not None:
+            return ready
+        if self.agent is None:
+            raise MissingKeyError()
         try:
             model = self.agent.fast_food(restaurant, history or [])
         except GrokError:
@@ -217,9 +221,6 @@ class Service:
                         tip_macros=tip_macros,
                     )
                 )
-        if not orders and "chipotle" in restaurant.lower():
-            orders = [_chipotle_card(row) for row in sample_orders()]
-            note = "Built from Chipotle's published ingredient sheet."
         orders.sort(key=lambda card: (-card.score, card.name))
         orders = orders[:5]
         if not orders:
@@ -361,6 +362,8 @@ class Service:
             return published_nutrition(self.client, restaurant, names)
         except GrokError:
             return {}
+        except Exception:
+            return {}
 
     def _menu_or_estimate(self, restaurant: str, name: str, fallback):
         found = match_item(self._menu_table(restaurant, [name]), name)
@@ -379,23 +382,6 @@ def _prefer_chipotle(restaurant: str, text: str, macros):
     if sheet is None:
         return macros
     return view_from_facts(sheet)
-
-
-def _chipotle_card(row: dict):
-    text = f"{row['name']} {row['ingredients']}"
-    tip_text = f"{row.get('tip', '')} {row.get('tip_ingredients', '')}"
-    return card_from_estimate(
-        name=row["name"],
-        brand="Chipotle",
-        ingredients=row["ingredients"],
-        why=row["why"],
-        item_type="meal",
-        macros=view_from_facts(facts_for_order(text)),
-        rubric="fast_food",
-        tip=row.get("tip", ""),
-        tip_ingredients=row.get("tip_ingredients", ""),
-        tip_macros=view_from_facts(facts_for_order(tip_text)) if row.get("tip_ingredients") else None,
-    )
 
 
 def _choice_cards(hits, query: str):

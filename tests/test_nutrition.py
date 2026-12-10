@@ -226,6 +226,27 @@ def test_inconsistent_search_numbers_are_an_estimate_without_a_link():
     assert facts["chicken bowl"].source_url == ""
 
 
+def test_known_chains_show_orders_without_grok():
+    from purecart.menus import local_fast_food
+
+    chipotle = local_fast_food("Chipotle")
+    assert chipotle is not None
+    assert chipotle.orders
+    bowl = next(order for order in chipotle.orders if order.name == "Chicken bowl")
+    assert bowl.macros.source_label == "Published by Chipotle"
+    assert bowl.macros.calories == 180 + 210 + 130 + 20 + 25 + 5
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in bowl.macros.source_url
+
+    mcdonalds = local_fast_food("chick fil a")
+    assert mcdonalds is not None and mcdonalds.restaurant == "Chick-fil-A"
+    big_mac = local_fast_food("Big Mac")
+    assert big_mac is not None
+    assert big_mac.restaurant == "McDonald's"
+    assert any(order.name == "Big Mac" for order in big_mac.orders)
+    assert all(order.macros.calories for order in big_mac.orders)
+    assert big_mac.orders[0].macros.source_label == "Estimate"
+
+
 def test_fast_food_page_uses_the_cited_nutrition():
     product = product_from_fields(
         code="1",
@@ -286,7 +307,7 @@ def test_fast_food_page_uses_the_cited_nutrition():
         ScriptedClient([model], searches=[search]),
         off=OffClient(cache_dir=index.cache_dir, opener=lambda url, timeout: {"status": 0}),
     )
-    result = service.find_fast_food("Chipotle", [{"role": "user", "content": "Chipotle"}])
+    result = service.find_fast_food("Corner Diner", [{"role": "user", "content": "Corner Diner"}])
     card = result.orders[0]
     assert card.macros.calories == 540
     assert card.macros.source_label == "Published by Chipotle"
