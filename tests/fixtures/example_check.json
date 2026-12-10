@@ -1,0 +1,24 @@
+{
+  "name": "Big Mac",
+  "brand": "McDonald's",
+  "ingredients": "beef patty, sesame seed bun (enriched flour, sugar, soybean oil), American cheese, pickles, onions, lettuce, sauce (soybean oil, sweet pickle relish, high fructose corn syrup, egg yolk, vinegar, spices)",
+  "why": "The sauce is where this one loses ground: high fructose corn syrup is on the certification list, and the bun brings added sugar. The beef and lettuce are not the problem. This is an estimate of a typical build, not a current McDonald's label.",
+  "serving": "1 sandwich",
+  "item_type": "meal",
+  "calories": 590,
+  "protein_g": 25,
+  "carbs_g": 46,
+  "fat_g": 34,
+  "fiber_g": 3,
+  "sugar_g": 9,
+  "sodium_mg": 1050,
+  "confidence": "medium",
+  "alternatives": [
+    {
+      "name": "Hamburger, no cheese",
+      "brand": "McDonald's",
+      "ingredients": "beef patty, bun (enriched flour, sugar), pickles, onions, ketchup (tomato concentrate, sugar, vinegar), mustard",
+      "why": "Dropping the special sauce removes the high fructose corn syrup, and skipping the cheese shortens the list. It is still a burger, just a simpler one."
+    }
+  ]
+}
