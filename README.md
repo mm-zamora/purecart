@@ -91,5 +91,5 @@ FAISS and the embedding runtime sometimes both ship OpenMP and abort with `OMP: 
 - `app.py` is the Streamlit entry, with the three pages in the sidebar
 - `purecart/` holds scoring, search, the Grok client, and the tool-calling loop
 - `data/products.csv` is the grocery extract
-- `knowledge/` is the short notes on additives and the score
+- `knowledge/` is the RAG notes on additives and the score. See `knowledge/README.md`
 - `tests/` covers the score, the certification rules, search, and a mocked Grok reply

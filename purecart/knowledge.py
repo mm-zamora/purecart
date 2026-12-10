@@ -15,7 +15,12 @@ class Chunk:
 
 
 def chunk_markdown(text: str, source: str, size: int = 700) -> list[Chunk]:
-    """Split a note on headings, then pack paragraphs into short chunks."""
+    """Split a note on headings, then pack paragraphs into short chunks.
+
+    A leading "> RAG source:" line is a label for people reading the file.
+    It is not part of any chunk.
+    """
+    text = _without_rag_label(text)
     sections = re.split(r"\n(?=## )", text.strip())
     chunks = []
     for section in sections:
@@ -33,6 +38,15 @@ def chunk_markdown(text: str, source: str, size: int = 700) -> list[Chunk]:
         for piece in _pack(body, size):
             chunks.append(Chunk(title=title, text=piece, source=source))
     return chunks
+
+
+def _without_rag_label(text: str) -> str:
+    kept = [
+        line
+        for line in text.splitlines()
+        if not line.strip().lower().startswith("> rag source:")
+    ]
+    return "\n".join(kept)
 
 
 def _pack(body: str, size: int) -> list[str]:
@@ -63,6 +77,9 @@ class KnowledgeBase:
         if not self.directory.exists():
             return
         for path in sorted(self.directory.glob("*.md")):
+            # README.md explains the index. It is not one of the notes.
+            if path.name.lower() == "readme.md":
+                continue
             text = path.read_text(encoding="utf-8")
             self.chunks.extend(chunk_markdown(text, path.name))
         if not self.chunks or self.embedder is None:

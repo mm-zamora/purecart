@@ -1,5 +1,7 @@
 # Additives PureCart watches for
 
+> RAG source: this file is split into chunks, embedded, and retrieved to ground PureCart's explanations.
+
 These notes are the ones the app retrieves when it explains a flag. They describe the rule the app uses. They are not medical advice.
 
 ## Aspartame

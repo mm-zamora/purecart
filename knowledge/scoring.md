@@ -1,5 +1,7 @@
 # How the PureCart Score works
 
+> RAG source: this file is split into chunks, embedded, and retrieved to ground PureCart's explanations.
+
 The score runs from 0 to 100. Higher means a cleaner fit for the way PureCart shops. The number is computed in Python from the ingredient list and whatever nutrition numbers are actually available. The assistant does not get to pick the score.
 
 ## The four pieces

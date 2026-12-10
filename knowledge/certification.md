@@ -1,5 +1,7 @@
 # PureCart Certified
 
+> RAG source: this file is split into chunks, embedded, and retrieved to ground PureCart's explanations.
+
 Certified means the score is 80 or above and the ingredient list does not contain any of the following:
 
 - artificial sweeteners: aspartame, sucralose, acesulfame K, including NutraSweet, Splenda, and E950, E951, E955
