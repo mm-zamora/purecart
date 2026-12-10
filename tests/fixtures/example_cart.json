@@ -1,0 +1,148 @@
+{
+  "intro": "Here's a two-week Walmart list built from certified staples, mostly Great Value, with sparkling water for the drink slot.",
+  "items": [
+    {
+      "code": "0078742082752",
+      "quantity": "8 cans",
+      "reason": "Lean protein that is just tuna and water.",
+      "why": "Chunk light tuna in water is a short list and it carries a lot of protein for the calories. Nothing on the certification block list shows up.",
+      "serving": "1 can, drained",
+      "calories": 90,
+      "protein_g": 20,
+      "carbs_g": 0,
+      "fat_g": 1,
+      "fiber_g": 0,
+      "sugar_g": 0,
+      "sodium_mg": 250
+    },
+    {
+      "code": "0078742061993",
+      "quantity": "4 cans",
+      "reason": "Inexpensive protein and fiber for bowls.",
+      "why": "Canned black beans stay close to the bean itself, with salt rather than a long additive list. They fill out lunches without added sugar.",
+      "serving": "1/2 cup",
+      "calories": 110,
+      "protein_g": 7,
+      "carbs_g": 20,
+      "fat_g": 0.5,
+      "fiber_g": 7,
+      "sugar_g": 1,
+      "sodium_mg": 220
+    },
+    {
+      "code": "0078742237329",
+      "quantity": "4 bags",
+      "reason": "The produce section of this dataset is mostly frozen vegetables.",
+      "why": "The ingredient list is broccoli. Frozen florets are the closest thing in the packaged data to a vegetable side.",
+      "serving": "1 cup",
+      "calories": 30,
+      "protein_g": 2,
+      "carbs_g": 6,
+      "fat_g": 0,
+      "fiber_g": 2,
+      "sugar_g": 1,
+      "sodium_mg": 20
+    },
+    {
+      "code": "0078742371047",
+      "quantity": "1 canister",
+      "reason": "Breakfast grain with no added sugar.",
+      "why": "Old fashioned oats are one ingredient. They are an easy breakfast base for the yogurt and almonds also on this list.",
+      "serving": "1/2 cup dry",
+      "calories": 150,
+      "protein_g": 5,
+      "carbs_g": 27,
+      "fat_g": 3,
+      "fiber_g": 4,
+      "sugar_g": 1,
+      "sodium_mg": 0
+    },
+    {
+      "code": "0078742352060",
+      "quantity": "1 bag",
+      "reason": "Plain rice for bowls across the two weeks.",
+      "why": "Long grain rice is a single ingredient, so the score stays high. Use it as the carb under the tuna or the beans.",
+      "serving": "1/4 cup dry",
+      "calories": 160,
+      "protein_g": 3,
+      "carbs_g": 36,
+      "fat_g": 0,
+      "fiber_g": 0,
+      "sugar_g": 0,
+      "sodium_mg": 0
+    },
+    {
+      "code": "0078742016856",
+      "quantity": "4 tubs",
+      "reason": "High protein breakfast without a flavored syrup.",
+      "why": "Plain Greek yogurt is milk and cultures, and the sugar on the label is mostly lactose. It pairs with the oats without adding a sweetener.",
+      "serving": "3/4 cup",
+      "calories": 100,
+      "protein_g": 16,
+      "carbs_g": 6,
+      "fat_g": 0,
+      "fiber_g": 0,
+      "sugar_g": 5,
+      "sodium_mg": 55
+    },
+    {
+      "code": "0194346197453",
+      "quantity": "1 bag",
+      "reason": "A snack that is just almonds.",
+      "why": "Whole almonds are a one-ingredient snack, so there is nothing for the additive rules to catch. A small handful is enough between meals.",
+      "serving": "1 ounce",
+      "calories": 170,
+      "protein_g": 6,
+      "carbs_g": 6,
+      "fat_g": 15,
+      "fiber_g": 3,
+      "sugar_g": 1,
+      "sodium_mg": 0
+    },
+    {
+      "code": "0078742131641",
+      "quantity": "1 bottle",
+      "reason": "Cooking fat with a one-line ingredient list.",
+      "why": "Extra virgin olive oil is the oil itself. It is the fat for the vegetables and the tuna, not a flavored dressing.",
+      "serving": "1 tablespoon",
+      "calories": 120,
+      "protein_g": 0,
+      "carbs_g": 0,
+      "fat_g": 14,
+      "fiber_g": 0,
+      "sugar_g": 0,
+      "sodium_mg": 0
+    },
+    {
+      "code": "0041508800082",
+      "quantity": "12 cans",
+      "reason": "A bubbly drink that is not a soda.",
+      "why": "Sparkling mineral water has no added sugar and no sweetener. It covers the drink slot without a diet-soda additive.",
+      "serving": "1 can",
+      "calories": 0,
+      "protein_g": 0,
+      "carbs_g": 0,
+      "fat_g": 0,
+      "fiber_g": 0,
+      "sugar_g": 0,
+      "sodium_mg": 0
+    }
+  ],
+  "combos": [
+    {
+      "name": "Oats and yogurt",
+      "codes": ["0078742371047", "0078742016856", "0194346197453"],
+      "note": "Breakfast. Stir the almonds in at the end."
+    },
+    {
+      "name": "Tuna rice bowl",
+      "codes": ["0078742082752", "0078742352060", "0078742237329"],
+      "note": "Lunch. Broccoli on the side with a little olive oil."
+    },
+    {
+      "name": "Beans and rice",
+      "codes": ["0078742061993", "0078742352060", "0078742237329"],
+      "note": "Dinner. Same bowl, different protein."
+    }
+  ]
+}
