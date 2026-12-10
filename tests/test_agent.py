@@ -119,15 +119,14 @@ def test_malformed_json_is_retried_once():
     assert service.client.calls[1]["json_mode"] is True
 
 
-def test_a_second_bad_reply_is_a_friendly_error():
+def test_a_second_bad_reply_still_returns_a_list():
     service, _catalog = _service(
         [LLMMessage(content="nope"), LLMMessage(content="still nope")],
         [_oats()],
     )
-    with pytest.raises(GrokError) as caught:
-        service.build_cart([{"role": "user", "content": "oats"}])
-    assert "couldn't read" in caught.value.message.lower()
-    assert "Traceback" not in caught.value.message
+    grocery = service.build_cart([{"role": "user", "content": "oats"}])
+    assert grocery.items
+    assert grocery.items[0].id == "111"
 
 
 def test_vegetarian_request_drops_meat():

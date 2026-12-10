@@ -462,6 +462,42 @@ def hydrate_plan(model: ModelPlan, cards: list[Card], days: int | None = None) -
     return MealPlan(days=built)
 
 
+def plan_from_list(grocery: GroceryList) -> MealPlan:
+    """A week of meals from the list itself, repeated if they asked for longer.
+
+    Used when the assistant does not come back with a plan. Totals are still
+    computed later from these servings.
+    """
+    by_group: dict[str, list] = {}
+    for item in grocery.items:
+        by_group.setdefault(item.group, []).append(item)
+
+    def take(group: str, index: int, skip: set[str]) -> list[ServingUse]:
+        choices = [item for item in by_group.get(group, []) if item.id not in skip]
+        if not choices:
+            return []
+        chosen = choices[index % len(choices)]
+        skip.add(chosen.id)
+        return [ServingUse(id=chosen.id, servings=1)]
+
+    target = min(14, grocery.days or 7)
+    days = []
+    for index in range(target):
+        used: set[str] = set()
+        days.append(
+            DayPlan(
+                day=index + 1,
+                title=f"Day {index + 1}",
+                breakfast=take("grains and carbs", index, used) + take("dairy or alternatives", index, used),
+                lunch=take("proteins", index, used) + take("produce", index, used),
+                dinner=take("proteins", index + 1, used) + take("grains and carbs", index + 1, used),
+                snacks=take("snacks", index, used) or take("produce", index + 1, used),
+                note="Arranged from the list.",
+            )
+        )
+    return MealPlan(days=days)
+
+
 class DayTotals:
     def __init__(self, calories, protein_g, carbs_g, fat_g, estimated, skipped):
         self.calories = calories

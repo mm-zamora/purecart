@@ -101,6 +101,18 @@ def test_without_an_exact_match_prefer_www_and_english():
     assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
 
 
+def test_chipotle_sheet_sums_a_chicken_bowl():
+    from purecart.chipotle import facts_for_order
+
+    facts = facts_for_order(
+        "Chicken bowl chicken, cilantro-lime white rice, black beans, fajita vegetables, tomato salsa"
+    )
+    assert facts is not None
+    assert facts.source_label == "Published by Chipotle"
+    assert facts.calories == 180 + 210 + 130 + 20 + 25
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in facts.source_url
+
+
 def test_zero_calories_are_treated_as_missing():
     assert clean_macros({"calories": 0, "protein_g": 10, "carbs_g": 0, "fat_g": 0}) is None
     kept = clean_macros({"calories": 120, "protein_g": 8, "carbs_g": 10, "fat_g": 4})

@@ -51,7 +51,7 @@ class Agent:
             "Do not invent calories or macros. The app attaches Open Food Facts nutrition "
             "when it has it. Do not include a score field."
         )
-        return self._run(history, instructions, ModelCart)
+        return self._run(history, instructions, ModelCart, timeout=40, max_retries=0)
 
     def meal_plan(self, history: list[dict], cards, days: int) -> ModelPlan:
         catalog = [
@@ -75,8 +75,8 @@ class Agent:
             history,
             instructions,
             ModelPlan,
-            timeout=180,
-            max_retries=1,
+            timeout=50,
+            max_retries=0,
             use_tools=False,
         )
 
@@ -110,7 +110,7 @@ class Agent:
             '"alternatives": [{"name": "", "brand": "", "ingredients": "", "why": ""}]} . '
             "Offer one to three cleaner alternatives. Do not include a score field."
         )
-        return self._run(history, instructions, ModelCheck)
+        return self._run(history, instructions, ModelCheck, timeout=45, max_retries=0)
 
     def fast_food(self, restaurant: str, history: list[dict]) -> ModelFastFood:
         instructions = (
@@ -132,7 +132,7 @@ class Agent:
             '"confidence": "medium"}]} . '
             "Do not include a score field."
         )
-        return self._run(history, instructions, ModelFastFood)
+        return self._run(history, instructions, ModelFastFood, timeout=45, max_retries=0)
 
     def _run(
         self,
