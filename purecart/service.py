@@ -13,6 +13,7 @@ from purecart.cart import (
     wants_vegan,
     wants_vegetarian,
 )
+from purecart.fast_food_db import find_chain, match_ingredients, sum_macros
 from purecart.grok_client import GrokError, MissingKeyError
 from purecart.nutrition import OffClient, chain_match
 from purecart.published import match_item, published_nutrition
@@ -172,12 +173,21 @@ class Service:
         model = self.agent.fast_food(restaurant, history or [])
         names = [raw.name for raw in model.orders if raw.name]
         looked = self._menu_table(model.restaurant or restaurant, names)
+        chain_data = find_chain(model.restaurant or restaurant)
         orders = []
         for raw in model.orders:
             if not (raw.ingredients or "").strip():
                 continue
-            found = match_item(looked, raw.name)
-            macros = view_from_facts(found) if found else clean_macros(raw.model_dump(), raw.serving)
+            # Prefer local ingredient sum for custom builds
+            macros = None
+            if chain_data:
+                matched = match_ingredients(raw.ingredients, chain_data)
+                summed = sum_macros(matched)
+                if summed is not None and summed.calories is not None:
+                    macros = view_from_facts(summed)
+            if macros is None:
+                found = match_item(looked, raw.name)
+                macros = view_from_facts(found) if found else clean_macros(raw.model_dump(), raw.serving)
             tip_fields = {
                 "calories": raw.tip_calories,
                 "protein_g": raw.tip_protein_g,
