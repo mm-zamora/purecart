@@ -5,6 +5,7 @@ import html
 import streamlit as st
 
 from purecart.grok_client import build_client, get_api_key
+from purecart.preferences import DIET_LABELS, DIET_OPTIONS
 from purecart.service import Service
 
 CSS = """
@@ -169,6 +170,7 @@ def init_state() -> None:
         "ff_note": "",
         "swap_for": None,
         "example_loaded": False,
+        "preferences": [],
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -183,6 +185,20 @@ def sidebar() -> str:
         ["Smart Cart", "Product Check", "Fast Food Finder"],
         label_visibility="collapsed",
     )
+
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("**Dietary preferences**")
+    st.sidebar.caption("Filters applied to Smart Cart and product suggestions.")
+    selected = st.sidebar.multiselect(
+        "Preferences",
+        options=DIET_OPTIONS,
+        default=st.session_state.get("preferences", []),
+        format_func=lambda k: DIET_LABELS.get(k, k),
+        label_visibility="collapsed",
+        key="prefs_widget",
+    )
+    st.session_state.preferences = selected
+
     if get_api_key():
         st.sidebar.caption("Grok key found.")
     else:

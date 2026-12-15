@@ -58,7 +58,8 @@ def render_cart() -> None:
             st.session_state.plan = built
             reply = "Here's a day-by-day plan using only the list. Totals are added up in the app."
         else:
-            built_cart = service.build_cart(st.session_state.cart_messages)
+            prefs = st.session_state.get("preferences", [])
+            built_cart = service.build_cart(st.session_state.cart_messages, preferences=prefs)
             st.session_state.cart = built_cart
             st.session_state.plan = None
             st.session_state.swap_for = None

@@ -5,6 +5,7 @@ import json
 from pydantic import ValidationError
 
 from purecart.grok_client import GrokError, assistant_dict, parse_model
+from purecart.preferences import preference_summary
 from purecart.retrieval import mentioned_store
 from purecart.schemas import (
     ModelCart,
@@ -31,15 +32,24 @@ class Agent:
         self.client = client
         self.tools = ToolKit(index, knowledge)
 
-    def grocery(self, history: list[dict], store: str | None, days: int) -> ModelCart:
+    def grocery(
+        self,
+        history: list[dict],
+        store: str | None,
+        days: int,
+        preferences: list[str] | None = None,
+    ) -> ModelCart:
         store_line = store or "no store named"
+        prefs = preference_summary(preferences or [])
+        pref_line = f" Dietary preferences: {prefs}." if prefs else ""
         instructions = (
             f"Build a grocery list from the conversation. Store to prefer: {store_line}. "
-            f"Time window: {days} days. "
+            f"Time window: {days} days.{pref_line} "
             "Call search_products with certified_only true for each kind of food you need "
             "(proteins, produce, grains, dairy or alternatives, snacks, drinks, pantry). "
             "The dataset is packaged food, so produce will mostly be frozen vegetables, "
             "dried fruit, or applesauce. "
+            "Prefer products that fit the dietary preferences. "
             "Reply with JSON: "
             '{"intro": "one or two sentences", "items": [{"code": "barcode from the tool", '
             '"quantity": "amount for the whole window", "reason": "short reason", '

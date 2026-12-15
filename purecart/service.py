@@ -135,17 +135,18 @@ class Service:
             )
         return CheckResult(kind="card", card=card, alternatives=alternatives)
 
-    def build_cart(self, history: list[dict]):
+    def build_cart(self, history: list[dict], preferences: list[str] | None = None):
         if self.agent is None:
             raise MissingKeyError()
         text = _user_text(history)
         days = infer_days(text)
         store = store_from_history(history)
-        model = self.agent.grocery(history, store, days)
-        grocery = hydrate_cart(model, self.catalog, text, store, days)
+        prefs = list(preferences or [])
+        model = self.agent.grocery(history, store, days, preferences=prefs)
+        grocery = hydrate_cart(model, self.catalog, text, store, days, preferences=prefs)
         self._fill_nutrition(grocery)
+        # Text-based vegan/vegetarian still mentioned if present and not already covered
         if wants_vegan(text) or wants_vegetarian(text):
-            # hydrate already filtered. Mention it when the list survived.
             if grocery.items and "vegetarian" not in grocery.intro.lower() and "vegan" not in grocery.intro.lower():
                 label = "vegan" if wants_vegan(text) else "vegetarian"
                 grocery.intro = grocery.intro.rstrip(".") + f" Filtered to {label} items."
