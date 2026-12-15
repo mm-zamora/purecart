@@ -51,6 +51,10 @@ PureCart Certified means 80 or above, a readable ingredient list, and none of th
 
 Fast food uses a looser rubric so orders can be compared inside one restaurant. Processing counts less, and the plate's protein, sugar, and sodium count more. The page says so. The same additive list still blocks certification.
 
+## Dietary preferences
+
+The sidebar lets you select filters (vegan, vegetarian, gluten-free, dairy-free, nut-free, low sugar, high protein). These are applied when building a Smart Cart: the agent is told about them, and products that fail the heuristic checks in `purecart/preferences.py` are dropped. The checks use ingredient text, category, and item type because the Open Food Facts extract does not carry reliable diet or allergen tags. Text mentions of "vegan" or "vegetarian" in the chat still work as before.
+
 ## What is from a source, and what is an estimate
 
 Packaged products, ingredient lists, NOVA group, and sugars per 100 g come from the Open Food Facts extract in `data/products.csv`. Calories, protein, carbs, fat, fiber, sugar, and sodium for those barcodes are filled from the Open Food Facts product API into `data/nutrition.json` by `scripts/backfill_nutrition.py`. The copy in the repo is a partial run of that script (it resumes, and it stays under about one request a second so Open Food Facts does not rate-limit it). The app reads the file first. A barcode that is not in it is looked up live, cached under `.cache/off/` (gitignored), and estimated only if that lookup misses or the numbers fail the sanity check.
