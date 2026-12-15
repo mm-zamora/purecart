@@ -1,0 +1,33 @@
+{
+  "chipotle": {
+    "display_name": "Chipotle",
+    "source": "Chipotle US Nutrition Facts (approx. Oct 2024 / Mar 2025)",
+    "source_url": "https://www.chipotle.com/",
+    "ingredients": {
+      "flour tortilla": {"serving": "1 ea (burrito)", "calories": 320, "protein_g": 8, "carbs_g": 50, "fat_g": 9, "fiber_g": 3, "sugar_g": 0, "sodium_mg": 600},
+      "flour tortilla taco": {"serving": "1 ea", "calories": 80, "protein_g": 2, "carbs_g": 13, "fat_g": 2.5, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 160},
+      "crispy corn tortilla": {"serving": "1 ea", "calories": 70, "protein_g": 1, "carbs_g": 10, "fat_g": 3, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 0},
+      "cilantro-lime white rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 40, "fat_g": 4, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 350},
+      "cilantro-lime brown rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 36, "fat_g": 6, "fiber_g": 2, "sugar_g": 0, "sodium_mg": 190},
+      "white rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 40, "fat_g": 4, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 350},
+      "brown rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 36, "fat_g": 6, "fiber_g": 2, "sugar_g": 0, "sodium_mg": 190},
+      "black beans": {"serving": "4 oz", "calories": 130, "protein_g": 8, "carbs_g": 22, "fat_g": 1.5, "fiber_g": 7, "sugar_g": 2, "sodium_mg": 210},
+      "pinto beans": {"serving": "4 oz", "calories": 130, "protein_g": 8, "carbs_g": 21, "fat_g": 1.5, "fiber_g": 8, "sugar_g": 1, "sodium_mg": 210},
+      "fajita vegetables": {"serving": "2 oz", "calories": 20, "protein_g": 1, "carbs_g": 5, "fat_g": 0, "fiber_g": 1, "sugar_g": 2, "sodium_mg": 150},
+      "chicken": {"serving": "4 oz", "calories": 180, "protein_g": 32, "carbs_g": 0, "fat_g": 7, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 310},
+      "steak": {"serving": "4 oz", "calories": 150, "protein_g": 21, "carbs_g": 1, "fat_g": 6, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 330},
+      "barbacoa": {"serving": "4 oz", "calories": 170, "protein_g": 24, "carbs_g": 2, "fat_g": 7, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 530},
+      "carnitas": {"serving": "4 oz", "calories": 210, "protein_g": 23, "carbs_g": 0, "fat_g": 12, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 450},
+      "sofritas": {"serving": "4 oz", "calories": 150, "protein_g": 8, "carbs_g": 9, "fat_g": 10, "fiber_g": 3, "sugar_g": 1, "sodium_mg": 560},
+      "fresh tomato salsa": {"serving": "4 oz", "calories": 25, "protein_g": 0, "carbs_g": 4, "fat_g": 0, "fiber_g": 1, "sugar_g": 2, "sodium_mg": 550},
+      "tomatillo-green chili salsa": {"serving": "2 fl oz", "calories": 15, "protein_g": 0, "carbs_g": 4, "fat_g": 0, "fiber_g": 0, "sugar_g": 2, "sodium_mg": 260},
+      "tomatillo-red chili salsa": {"serving": "2 fl oz", "calories": 30, "protein_g": 0, "carbs_g": 4, "fat_g": 0, "fiber_g": 0, "sugar_g": 2, "sodium_mg": 500},
+      "roasted chili-corn salsa": {"serving": "4 oz", "calories": 80, "protein_g": 3, "carbs_g": 16, "fat_g": 1.5, "fiber_g": 2, "sugar_g": 4, "sodium_mg": 330},
+      "cheese": {"serving": "1 oz", "calories": 110, "protein_g": 6, "carbs_g": 1, "fat_g": 8, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 190},
+      "sour cream": {"serving": "2 oz", "calories": 110, "protein_g": 2, "carbs_g": 2, "fat_g": 9, "fiber_g": 0, "sugar_g": 1, "sodium_mg": 30},
+      "guacamole": {"serving": "4 oz", "calories": 230, "protein_g": 2, "carbs_g": 8, "fat_g": 22, "fiber_g": 6, "sugar_g": 1, "sodium_mg": 370},
+      "romaine lettuce": {"serving": "1 oz", "calories": 5, "protein_g": 0, "carbs_g": 1, "fat_g": 0, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 0},
+      "chips": {"serving": "regular", "calories": 540, "protein_g": 7, "carbs_g": 73, "fat_g": 25, "fiber_g": 7, "sugar_g": 2, "sodium_mg": 390}
+    }
+  }
+}
