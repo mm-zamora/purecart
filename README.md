@@ -55,13 +55,30 @@ Fast food uses a looser rubric so orders can be compared inside one restaurant. 
 
 The sidebar lets you select filters (vegan, vegetarian, gluten-free, dairy-free, nut-free, low sugar, high protein). These are applied when building a Smart Cart: the agent is told about them, and products that fail the heuristic checks in `purecart/preferences.py` are dropped. The checks use ingredient text, category, and item type because the Open Food Facts extract does not carry reliable diet or allergen tags. Text mentions of "vegan" or "vegetarian" in the chat still work as before.
 
+## Fast food nutrition
+
+Custom orders use a local ingredient database in `data/fast_food.json`. Matching ingredients are summed in Python and labeled as published by the chain. The live web-search lookup remains as a fallback, and pure Grok estimates are used only when neither source has numbers.
+
+Currently seeded for:
+- Chipotle (ingredient-level for bowls/salads)
+- Chick-fil-A
+- McDonald's
+- Wendy's
+- Subway
+- KFC
+- Culver's
+- Jersey Mike's
+- Jimmy John's
+
+More chains or items can be added the same way.
+
 ## What is from a source, and what is an estimate
 
 Packaged products, ingredient lists, NOVA group, and sugars per 100 g come from the Open Food Facts extract in `data/products.csv`. Calories, protein, carbs, fat, fiber, sugar, and sodium for those barcodes are filled from the Open Food Facts product API into `data/nutrition.json` by `scripts/backfill_nutrition.py`. The copy in the repo is a partial run of that script (it resumes, and it stays under about one request a second so Open Food Facts does not rate-limit it). The app reads the file first. A barcode that is not in it is looked up live, cached under `.cache/off/` (gitignored), and estimated only if that lookup misses or the numbers fail the sanity check.
 
 Each card says where the numbers came from: **Open Food Facts**, **Published by** the chain, **Web source**, or **Estimate**. An estimate never gets a source link. Numbers that are negative or that do not roughly match the 4 / 4 / 9 calorie rule are not shown as sourced.
 
-Fast food is not in the extract. Those orders use Grok's server-side web search (`web_search` on the Responses API, model `grok-4.7` unless `XAI_MODEL` is set) and keep the cited URL. A known chain is searched on its own site first.
+Fast food is not in the extract. Those orders use Grok's server-side web search (`web_search` on the Responses API, model `grok-4.7` unless `XAI_MODEL` is set) and keep the cited URL. A known chain is searched on its own site first. Local ingredient data is preferred when available.
 
 Daily meal-plan totals add the per-serving numbers up in Python.
 
@@ -95,5 +112,6 @@ FAISS and the embedding runtime sometimes both ship OpenMP and abort with `OMP: 
 - `app.py` is the Streamlit entry, with the three pages in the sidebar
 - `purecart/` holds scoring, search, the Grok client, and the tool-calling loop
 - `data/products.csv` is the grocery extract
+- `data/fast_food.json` holds local ingredient nutrition for supported chains
 - `knowledge/` is the RAG notes on additives and the score. See `knowledge/README.md`
 - `tests/` covers the score, the certification rules, search, and a mocked Grok reply

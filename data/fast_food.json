@@ -1,0 +1,118 @@
+{
+  "chipotle": {
+    "display_name": "Chipotle",
+    "source": "Chipotle US Nutrition Facts (approx. Oct 2024 / Mar 2025)",
+    "source_url": "https://www.chipotle.com/",
+    "ingredients": {
+      "flour tortilla": {"serving": "1 ea (burrito)", "calories": 320, "protein_g": 8, "carbs_g": 50, "fat_g": 9, "fiber_g": 3, "sugar_g": 0, "sodium_mg": 600},
+      "flour tortilla taco": {"serving": "1 ea", "calories": 80, "protein_g": 2, "carbs_g": 13, "fat_g": 2.5, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 160},
+      "crispy corn tortilla": {"serving": "1 ea", "calories": 70, "protein_g": 1, "carbs_g": 10, "fat_g": 3, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 0},
+      "cilantro-lime white rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 40, "fat_g": 4, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 350},
+      "cilantro-lime brown rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 36, "fat_g": 6, "fiber_g": 2, "sugar_g": 0, "sodium_mg": 190},
+      "white rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 40, "fat_g": 4, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 350},
+      "brown rice": {"serving": "4 oz", "calories": 210, "protein_g": 4, "carbs_g": 36, "fat_g": 6, "fiber_g": 2, "sugar_g": 0, "sodium_mg": 190},
+      "black beans": {"serving": "4 oz", "calories": 130, "protein_g": 8, "carbs_g": 22, "fat_g": 1.5, "fiber_g": 7, "sugar_g": 2, "sodium_mg": 210},
+      "pinto beans": {"serving": "4 oz", "calories": 130, "protein_g": 8, "carbs_g": 21, "fat_g": 1.5, "fiber_g": 8, "sugar_g": 1, "sodium_mg": 210},
+      "fajita vegetables": {"serving": "2 oz", "calories": 20, "protein_g": 1, "carbs_g": 5, "fat_g": 0, "fiber_g": 1, "sugar_g": 2, "sodium_mg": 150},
+      "chicken": {"serving": "4 oz", "calories": 180, "protein_g": 32, "carbs_g": 0, "fat_g": 7, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 310},
+      "steak": {"serving": "4 oz", "calories": 150, "protein_g": 21, "carbs_g": 1, "fat_g": 6, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 330},
+      "barbacoa": {"serving": "4 oz", "calories": 170, "protein_g": 24, "carbs_g": 2, "fat_g": 7, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 530},
+      "carnitas": {"serving": "4 oz", "calories": 210, "protein_g": 23, "carbs_g": 0, "fat_g": 12, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 450},
+      "sofritas": {"serving": "4 oz", "calories": 150, "protein_g": 8, "carbs_g": 9, "fat_g": 10, "fiber_g": 3, "sugar_g": 1, "sodium_mg": 560},
+      "fresh tomato salsa": {"serving": "4 oz", "calories": 25, "protein_g": 0, "carbs_g": 4, "fat_g": 0, "fiber_g": 1, "sugar_g": 2, "sodium_mg": 550},
+      "tomatillo-green chili salsa": {"serving": "2 fl oz", "calories": 15, "protein_g": 0, "carbs_g": 4, "fat_g": 0, "fiber_g": 0, "sugar_g": 2, "sodium_mg": 260},
+      "tomatillo-red chili salsa": {"serving": "2 fl oz", "calories": 30, "protein_g": 0, "carbs_g": 4, "fat_g": 0, "fiber_g": 0, "sugar_g": 2, "sodium_mg": 500},
+      "roasted chili-corn salsa": {"serving": "4 oz", "calories": 80, "protein_g": 3, "carbs_g": 16, "fat_g": 1.5, "fiber_g": 2, "sugar_g": 4, "sodium_mg": 330},
+      "cheese": {"serving": "1 oz", "calories": 110, "protein_g": 6, "carbs_g": 1, "fat_g": 8, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 190},
+      "sour cream": {"serving": "2 oz", "calories": 110, "protein_g": 2, "carbs_g": 2, "fat_g": 9, "fiber_g": 0, "sugar_g": 1, "sodium_mg": 30},
+      "guacamole": {"serving": "4 oz", "calories": 230, "protein_g": 2, "carbs_g": 8, "fat_g": 22, "fiber_g": 6, "sugar_g": 1, "sodium_mg": 370},
+      "romaine lettuce": {"serving": "1 oz", "calories": 5, "protein_g": 0, "carbs_g": 1, "fat_g": 0, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 0},
+      "chips": {"serving": "regular", "calories": 540, "protein_g": 7, "carbs_g": 73, "fat_g": 25, "fiber_g": 7, "sugar_g": 2, "sodium_mg": 390}
+    }
+  },
+  "chick-fil-a": {
+    "display_name": "Chick-fil-A",
+    "source": "Chick-fil-A Nutrition & Allergens (approx. 2025-2026)",
+    "source_url": "https://www.chick-fil-a.com/",
+    "ingredients": {
+      "chick-fil-a chicken sandwich": {"serving": "1 sandwich", "calories": 420, "protein_g": 29, "carbs_g": 41, "fat_g": 16, "fiber_g": 1, "sugar_g": 6, "sodium_mg": 1470},
+      "grilled chicken sandwich": {"serving": "1 sandwich", "calories": 390, "protein_g": 28, "carbs_g": 45, "fat_g": 11, "fiber_g": 3, "sugar_g": 11, "sodium_mg": 765},
+      "grilled nuggets": {"serving": "8 count", "calories": 130, "protein_g": 25, "carbs_g": 1, "fat_g": 3, "fiber_g": 0, "sugar_g": 1, "sodium_mg": 440},
+      "chick-fil-a nuggets": {"serving": "8 count", "calories": 250, "protein_g": 27, "carbs_g": 11, "fat_g": 11, "fiber_g": 1, "sugar_g": 1, "sodium_mg": 1210},
+      "waffle fries": {"serving": "medium", "calories": 400, "protein_g": 5, "carbs_g": 45, "fat_g": 21, "fiber_g": 5, "sugar_g": 0, "sodium_mg": 210}
+    }
+  },
+  "mcdonalds": {
+    "display_name": "McDonald's",
+    "source": "McDonald's US Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.mcdonalds.com/",
+    "ingredients": {
+      "big mac": {"serving": "1 sandwich", "calories": 580, "protein_g": 25, "carbs_g": 45, "fat_g": 34, "fiber_g": 3, "sugar_g": 7, "sodium_mg": 1060},
+      "cheeseburger": {"serving": "1 sandwich", "calories": 300, "protein_g": 15, "carbs_g": 31, "fat_g": 13, "fiber_g": 2, "sugar_g": 6, "sodium_mg": 720},
+      "quarter pounder with cheese": {"serving": "1 sandwich", "calories": 520, "protein_g": 30, "carbs_g": 42, "fat_g": 26, "fiber_g": 3, "sugar_g": 10, "sodium_mg": 1140},
+      "chicken mcnuggets": {"serving": "10 piece", "calories": 410, "protein_g": 23, "carbs_g": 26, "fat_g": 24, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 850},
+      "world famous fries": {"serving": "medium", "calories": 320, "protein_g": 5, "carbs_g": 43, "fat_g": 15, "fiber_g": 4, "sugar_g": 0, "sodium_mg": 260}
+    }
+  },
+  "wendys": {
+    "display_name": "Wendy's",
+    "source": "Wendy's Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.wendys.com/",
+    "ingredients": {
+      "classic chicken sandwich": {"serving": "1 sandwich", "calories": 550, "protein_g": 28, "carbs_g": 55, "fat_g": 25, "fiber_g": 3, "sugar_g": 7, "sodium_mg": 1630},
+      "crispy chicken sandwich": {"serving": "1 sandwich", "calories": 340, "protein_g": 15, "carbs_g": 32, "fat_g": 17, "fiber_g": 1, "sugar_g": 4, "sodium_mg": 650},
+      "grilled chicken sandwich": {"serving": "1 sandwich", "calories": 370, "protein_g": 30, "carbs_g": 35, "fat_g": 10, "fiber_g": 2, "sugar_g": 5, "sodium_mg": 900},
+      "chicken nuggets": {"serving": "6 piece", "calories": 260, "protein_g": 14, "carbs_g": 13, "fat_g": 16, "fiber_g": 1, "sugar_g": 0, "sodium_mg": 540},
+      "natural-cut fries": {"serving": "small", "calories": 260, "protein_g": 4, "carbs_g": 35, "fat_g": 12, "fiber_g": 3, "sugar_g": 0, "sodium_mg": 420}
+    }
+  },
+  "subway": {
+    "display_name": "Subway",
+    "source": "Subway Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.subway.com/",
+    "ingredients": {
+      "turkey breast": {"serving": "6 inch", "calories": 280, "protein_g": 18, "carbs_g": 40, "fat_g": 3.5, "fiber_g": 4, "sugar_g": 5, "sodium_mg": 760},
+      "rotisserie-style chicken": {"serving": "6 inch", "calories": 320, "protein_g": 24, "carbs_g": 40, "fat_g": 5, "fiber_g": 4, "sugar_g": 6, "sodium_mg": 860},
+      "veggie delite": {"serving": "6 inch", "calories": 200, "protein_g": 8, "carbs_g": 36, "fat_g": 2, "fiber_g": 4, "sugar_g": 5, "sodium_mg": 280},
+      "italian bread": {"serving": "6 inch", "calories": 200, "protein_g": 7, "carbs_g": 37, "fat_g": 2, "fiber_g": 2, "sugar_g": 4, "sodium_mg": 340}
+    }
+  },
+  "kfc": {
+    "display_name": "KFC",
+    "source": "KFC Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.kfc.com/",
+    "ingredients": {
+      "original recipe chicken breast": {"serving": "1 piece", "calories": 390, "protein_g": 39, "carbs_g": 11, "fat_g": 21, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 1190},
+      "grilled chicken breast": {"serving": "1 piece", "calories": 210, "protein_g": 38, "carbs_g": 0, "fat_g": 6, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 690},
+      "original recipe chicken thigh": {"serving": "1 piece", "calories": 290, "protein_g": 19, "carbs_g": 8, "fat_g": 20, "fiber_g": 0, "sugar_g": 0, "sodium_mg": 910}
+    }
+  },
+  "culvers": {
+    "display_name": "Culver's",
+    "source": "Culver's Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.culvers.com/",
+    "ingredients": {
+      "grilled chicken sandwich": {"serving": "1 sandwich", "calories": 450, "protein_g": 35, "carbs_g": 40, "fat_g": 15, "fiber_g": 2, "sugar_g": 8, "sodium_mg": 1100},
+      "butterburger": {"serving": "1 sandwich", "calories": 460, "protein_g": 20, "carbs_g": 40, "fat_g": 23, "fiber_g": 1, "sugar_g": 7, "sodium_mg": 780},
+      "crinkle cut fries": {"serving": "regular", "calories": 420, "protein_g": 5, "carbs_g": 55, "fat_g": 20, "fiber_g": 4, "sugar_g": 0, "sodium_mg": 300}
+    }
+  },
+  "jersey mikes": {
+    "display_name": "Jersey Mike's",
+    "source": "Jersey Mike's Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.jerseymikes.com/",
+    "ingredients": {
+      "turkey and provolone": {"serving": "regular", "calories": 520, "protein_g": 32, "carbs_g": 48, "fat_g": 18, "fiber_g": 3, "sugar_g": 6, "sodium_mg": 1400},
+      "chicken breast": {"serving": "regular", "calories": 480, "protein_g": 35, "carbs_g": 46, "fat_g": 12, "fiber_g": 3, "sugar_g": 5, "sodium_mg": 1100}
+    }
+  },
+  "jimmy johns": {
+    "display_name": "Jimmy John's",
+    "source": "Jimmy John's Nutrition (approx. 2025-2026)",
+    "source_url": "https://www.jimmyjohns.com/",
+    "ingredients": {
+      "turkey tom": {"serving": "8 inch", "calories": 500, "protein_g": 28, "carbs_g": 50, "fat_g": 18, "fiber_g": 3, "sugar_g": 5, "sodium_mg": 1200},
+      "tuna salad": {"serving": "8 inch", "calories": 650, "protein_g": 25, "carbs_g": 48, "fat_g": 35, "fiber_g": 3, "sugar_g": 6, "sodium_mg": 1300}
+    }
+  }
+}

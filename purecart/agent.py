@@ -117,9 +117,10 @@ class Agent:
             f"Suggest 4 realistic orders at {restaurant} for someone trying to eat better. "
             "There is no restaurant dataset. These are estimates. "
             "Skip novelty items and plain lettuce-only orders that nobody would actually buy. "
+            "For each order, list the main ingredients clearly by name (e.g. steak, black beans, guacamole, romaine lettuce) so they can be matched to published nutrition. "
             "For each order, call score_ingredients with rubric fast_food. "
             "Include a customization tip such as skipping a sauce. "
-            "You may leave calories empty. A separate search fills published nutrition, "
+            "You may leave calories empty. Local data or a separate search fills published nutrition when possible, "
             "and an unsourced number is labeled an estimate. "
             "Reply with JSON: "
             '{"restaurant": "", "note": "one sentence saying these are estimates", '
