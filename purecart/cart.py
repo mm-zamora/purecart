@@ -5,6 +5,7 @@ import re
 from purecart.config import GROUP_ORDER
 from purecart.explain import template_why
 from purecart.ingredients import highlight_ingredient_html
+from purecart.preferences import matches_preferences, preference_summary
 from purecart.schemas import (
     Card,
     Combo,
@@ -335,8 +336,16 @@ def _slug(name: str) -> str:
     return slug or "item"
 
 
-def hydrate_cart(model: ModelCart, catalog, user_text: str, store: str | None, days: int) -> GroceryList:
+def hydrate_cart(
+    model: ModelCart,
+    catalog,
+    user_text: str,
+    store: str | None,
+    days: int,
+    preferences: list[str] | None = None,
+) -> GroceryList:
     """Keep only real, certified products. Drop anything the diet asked to skip."""
+    prefs = list(preferences or [])
     items = []
     seen = set()
     per_group = {group: 0 for group in GROUP_ORDER}
@@ -347,6 +356,8 @@ def hydrate_cart(model: ModelCart, catalog, user_text: str, store: str | None, d
         if not product.score.certified or not product.reliable:
             continue
         if violates_diet(product, user_text):
+            continue
+        if prefs and not matches_preferences(product, prefs):
             continue
         if per_group.get(product.group, 0) >= 3:
             continue
@@ -382,6 +393,7 @@ def hydrate_cart(model: ModelCart, catalog, user_text: str, store: str | None, d
             break
 
     intro = _clip(model.intro, 400)
+    summary = preference_summary(prefs)
     if not intro:
         if items:
             intro = (
@@ -390,6 +402,8 @@ def hydrate_cart(model: ModelCart, catalog, user_text: str, store: str | None, d
             )
         else:
             intro = "I couldn't find enough certified products for that. Try a broader request."
+    if summary and items and summary.lower() not in intro.lower():
+        intro = intro.rstrip(".") + f" Filtered for: {summary}."
     return GroceryList(
         intro=intro,
         items=items,
