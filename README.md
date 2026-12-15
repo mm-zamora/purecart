@@ -57,7 +57,20 @@ The sidebar lets you select filters (vegan, vegetarian, gluten-free, dairy-free,
 
 ## Fast food nutrition
 
-Custom orders (especially Chipotle-style builds) use a local ingredient database in `data/fast_food.json`. Matching ingredients are summed in Python and labeled as published by the chain. The live web-search lookup remains as a fallback, and pure Grok estimates are used only when neither source has numbers. Currently seeded with Chipotle; more chains can be added the same way.
+Custom orders use a local ingredient database in `data/fast_food.json`. Matching ingredients are summed in Python and labeled as published by the chain. The live web-search lookup remains as a fallback, and pure Grok estimates are used only when neither source has numbers.
+
+Currently seeded for:
+- Chipotle (ingredient-level for bowls/salads)
+- Chick-fil-A
+- McDonald's
+- Wendy's
+- Subway
+- KFC
+- Culver's
+- Jersey Mike's
+- Jimmy John's
+
+More chains or items can be added the same way.
 
 ## What is from a source, and what is an estimate
 
