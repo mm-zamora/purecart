@@ -83,6 +83,17 @@ class MealPlan(_Loose):
     days: list[DayPlan] = Field(default_factory=list)
 
 
+class Recipe(_Loose):
+    name: str
+    ingredients: list[str] = Field(default_factory=list)
+    steps: list[str] = Field(default_factory=list)
+    note: str = ""
+
+
+class Recipes(_Loose):
+    recipes: list[Recipe] = Field(default_factory=list)
+
+
 class CheckResult(_Loose):
     kind: str = "card"  # card, clarify, missing
     message: str = ""
@@ -155,6 +166,17 @@ class ModelDay(_Loose):
 
 class ModelPlan(_Loose):
     days: list[ModelDay] = Field(default_factory=list)
+
+
+class ModelRecipe(_Loose):
+    name: str = ""
+    ingredients: list[str] = Field(default_factory=list)
+    steps: list[str] = Field(default_factory=list)
+    note: str = ""
+
+
+class ModelRecipes(_Loose):
+    recipes: list[ModelRecipe] = Field(default_factory=list)
 
 
 class ModelExplain(_Loose):
