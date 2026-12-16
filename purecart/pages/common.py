@@ -9,145 +9,180 @@ from purecart.preferences import DIET_LABELS, DIET_OPTIONS
 from purecart.service import Service
 
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 html, body, [class*="css"] {
-  font-family: "Nunito", "Segoe UI", sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1a2e28;
 }
 .stApp {
-  background: #f6f5f1;
+  background: linear-gradient(180deg, #f8faf8 0%, #f1f5f3 100%);
 }
 .block-container {
-  max-width: 740px;
-  padding-top: 1.5rem;
-  padding-bottom: 4rem;
+  max-width: 760px;
+  padding-top: 2rem;
+  padding-bottom: 5rem;
 }
 h1 {
   font-weight: 700;
-  letter-spacing: -0.03em;
-  color: #1e2a24;
-  margin-bottom: 0.2rem;
+  letter-spacing: -0.025em;
+  color: #0f2e24;
+  margin-bottom: 0.25rem;
+  font-size: 2.1rem;
 }
 .pc-intro {
-  color: #5c6b63;
-  font-size: 1.05rem;
-  margin: 0 0 1rem;
+  color: #5a6f68;
+  font-size: 1.08rem;
+  line-height: 1.5;
+  margin: 0 0 1.4rem;
 }
 .pc-card {
   background: #ffffff;
-  border: 1px solid #e3e6df;
-  border-radius: 16px;
-  padding: 1rem 1.1rem 0.85rem;
-  margin: 0.4rem 0 0.15rem;
-  box-shadow: 0 1px 2px rgba(36, 48, 40, 0.04);
+  border: 1px solid #e5ebe8;
+  border-radius: 18px;
+  padding: 1.15rem 1.25rem 1rem;
+  margin: 0.55rem 0 0.25rem;
+  box-shadow: 0 2px 8px rgba(15, 46, 36, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+.pc-card:hover {
+  box-shadow: 0 6px 16px rgba(15, 46, 36, 0.07);
+  transform: translateY(-1px);
 }
 .pc-name {
-  font-size: 1.12rem;
-  font-weight: 700;
-  color: #1e2a24;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #0f2e24;
   margin: 0;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 .pc-brand, .pc-reason, .pc-source, .pc-qty {
-  color: #66756c;
-  margin: 0.15rem 0;
-  font-size: 0.92rem;
+  color: #6b7c76;
+  margin: 0.2rem 0;
+  font-size: 0.9rem;
 }
 .pc-pills {
   display: flex;
-  gap: 0.35rem;
+  gap: 0.4rem;
   flex-wrap: wrap;
-  margin: 0.55rem 0 0.45rem;
+  margin: 0.65rem 0 0.5rem;
 }
 .pill {
   border-radius: 999px;
-  padding: 0.12rem 0.62rem;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0.18rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
-.pill-green { background: #e4f0e3; color: #2c6a38; }
-.pill-yellow { background: #f8f0d8; color: #8a6812; }
-.pill-red { background: #f8e4e1; color: #9a3d34; }
-.pill-cert { background: #6f8f72; color: #ffffff; }
-.pill-muted { background: #eef1ec; color: #4e5c54; font-weight: 600; }
+.pill-green { background: #dcf5e3; color: #166534; }
+.pill-yellow { background: #fef3c7; color: #92400e; }
+.pill-red { background: #fee2e2; color: #991b1b; }
+.pill-cert { background: #16a34a; color: #ffffff; }
+.pill-muted { background: #f1f5f3; color: #4b5563; font-weight: 500; }
 .pc-macros {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 0.4rem;
-  margin: 0.45rem 0 0.35rem;
+  gap: 0.5rem;
+  margin: 0.55rem 0 0.4rem;
 }
 .pc-macro {
-  background: #f6f7f4;
-  border-radius: 10px;
-  padding: 0.35rem 0.45rem;
+  background: #f8faf9;
+  border-radius: 12px;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #eef2f0;
 }
 .pc-macro b {
   display: block;
-  font-size: 0.98rem;
-  color: #243028;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #0f2e24;
 }
 .pc-macro span {
-  color: #6a776f;
+  color: #6b7c76;
   font-size: 0.72rem;
+  font-weight: 500;
 }
 .pc-ings {
   font-size: 0.92rem;
-  line-height: 1.45;
-  color: #314038;
-  margin: 0.45rem 0;
+  line-height: 1.5;
+  color: #374151;
+  margin: 0.5rem 0;
 }
 .flag-bad {
-  background: #f6d5d1;
+  background: #fee2e2;
   border-radius: 4px;
-  padding: 0 0.18rem;
+  padding: 0 0.2rem;
 }
 .flag-watch {
-  background: #f6e7c8;
+  background: #fef3c7;
   border-radius: 4px;
-  padding: 0 0.18rem;
+  padding: 0 0.2rem;
 }
 .pc-why {
-  margin: 0.45rem 0 0.2rem;
-  color: #243028;
-  line-height: 1.45;
+  margin: 0.5rem 0 0.25rem;
+  color: #1f2937;
+  line-height: 1.5;
 }
 .pc-tip {
-  background: #f3f6f1;
-  border-radius: 10px;
-  padding: 0.45rem 0.6rem;
-  margin: 0.45rem 0 0.2rem;
-  color: #243028;
+  background: #f0fdf4;
+  border: 1px solid #dcfce7;
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  margin: 0.5rem 0 0.25rem;
+  color: #166534;
+  font-size: 0.92rem;
 }
 .pc-group {
-  margin: 1.15rem 0 0.2rem;
-  font-weight: 700;
-  color: #3f6b4e;
-  font-size: 1.02rem;
+  margin: 1.4rem 0 0.3rem;
+  font-weight: 600;
+  color: #166534;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
 }
 .pc-banner {
-  background: #eef3ea;
-  border: 1px solid #d5e3d4;
-  border-radius: 12px;
-  padding: 0.7rem 0.9rem;
-  color: #2c4034;
-  margin: 0.2rem 0 0.9rem;
-  line-height: 1.4;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  color: #166534;
+  margin: 0.3rem 0 1.1rem;
+  line-height: 1.45;
 }
 .pc-foot {
-  color: #8a938c;
-  font-size: 0.8rem;
+  color: #9ca3af;
+  font-size: 0.78rem;
   text-align: center;
-  margin-top: 2.2rem;
+  margin-top: 2.5rem;
 }
 section[data-testid="stSidebar"] {
-  background: #eef2ea;
+  background: #f8faf8;
+  border-right: 1px solid #e5ebe8;
 }
 section[data-testid="stSidebar"] h3 {
-  color: #2f4a38;
+  color: #0f2e24;
+  font-weight: 600;
+}
+.stButton > button {
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+.stButton > button:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
+}
+.stTextInput > div > div > input,
+.stSelectbox > div > div,
+.stMultiSelect > div > div {
+  border-radius: 10px;
 }
 @media (max-width: 640px) {
   .pc-macros { grid-template-columns: repeat(2, 1fr); }
-  .block-container { padding-left: 0.9rem; padding-right: 0.9rem; }
+  .block-container { padding-left: 1rem; padding-right: 1rem; }
+  h1 { font-size: 1.75rem; }
 }
 """
 
