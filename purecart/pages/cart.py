@@ -63,6 +63,7 @@ def render_cart() -> None:
             st.session_state.cart = built_cart
             st.session_state.plan = None
             st.session_state.swap_for = None
+            st.session_state.recipes = None
             reply = built_cart.intro or "Here's the list."
         st.session_state.cart_messages.append({"role": "assistant", "content": reply})
     except GrokError as exc:
@@ -119,6 +120,13 @@ def _render_list(grocery, plan) -> None:
         _render_plan(grocery, plan)
 
     if grocery.items:
+        if st.button("Generate recipes from this list", key="gen-recipes"):
+            _build_recipes(grocery)
+        recipes = st.session_state.get("recipes")
+        if recipes and recipes.recipes:
+            _render_recipes(recipes)
+
+    if grocery.items:
         _downloads(grocery, plan)
 
 
@@ -163,6 +171,21 @@ def _build_plan(grocery) -> None:
     st.rerun()
 
 
+def _build_recipes(grocery) -> None:
+    if not get_api_key():
+        st.session_state.cart_note = MissingKeyError().message
+        st.rerun()
+    try:
+        with st.spinner("Generating recipes…"):
+            service = get_service()
+            recipes = service.build_recipes(grocery, st.session_state.cart_messages)
+        st.session_state.recipes = recipes
+        st.session_state.cart_note = ""
+    except GrokError as exc:
+        st.session_state.cart_note = exc.message
+    st.rerun()
+
+
 def _render_plan(grocery, plan) -> None:
     st.markdown('<p class="pc-group">Meal plan</p>', unsafe_allow_html=True)
     st.caption("Daily totals add up the per-serving numbers on each item. They are not a second guess from the model.")
@@ -183,6 +206,23 @@ def _render_plan(grocery, plan) -> None:
             st.caption(totals.caption)
             if day.note:
                 st.write(day.note)
+
+
+def _render_recipes(recipes) -> None:
+    st.markdown('<p class="pc-group">Recipes</p>', unsafe_allow_html=True)
+    st.caption("Generated from items on your list.")
+    for recipe in recipes.recipes:
+        with st.expander(recipe.name):
+            if recipe.ingredients:
+                st.markdown("**Ingredients**")
+                for ing in recipe.ingredients:
+                    st.write(f"• {ing}")
+            if recipe.steps:
+                st.markdown("**Steps**")
+                for i, step in enumerate(recipe.steps, 1):
+                    st.write(f"{i}. {step}")
+            if recipe.note:
+                st.caption(recipe.note)
 
 
 def _downloads(grocery, plan) -> None:
