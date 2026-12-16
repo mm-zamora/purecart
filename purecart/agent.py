@@ -13,6 +13,7 @@ from purecart.schemas import (
     ModelExplain,
     ModelFastFood,
     ModelPlan,
+    ModelRecipes,
 )
 from purecart.tools import TOOLS, ToolKit
 
@@ -79,6 +80,22 @@ class Agent:
             "Do not compute daily calorie totals. The app adds those up."
         )
         return self._run(history, instructions, ModelPlan)
+
+    def recipes(self, history: list[dict], cards) -> ModelRecipes:
+        catalog = [
+            {"code": card.id, "name": card.name, "group": card.group}
+            for card in cards
+        ]
+        instructions = (
+            "Suggest 3 simple recipes that use only items from this grocery list: "
+            + json.dumps(catalog)
+            + ". Prefer recipes that combine several items. "
+            "Reply with JSON: "
+            '{"recipes": [{"name": "recipe name", "ingredients": ["item name", "item name"], '
+            '"steps": ["step one", "step two"], "note": "optional tip"}]} . '
+            "Use only names from the list. Keep steps short and practical."
+        )
+        return self._run(history, instructions, ModelRecipes)
 
     def explain_product(self, product, history: list[dict]) -> ModelExplain:
         flags = ", ".join(product.score.disqualifiers) or "none"
