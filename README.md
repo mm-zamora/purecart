@@ -2,7 +2,15 @@
 
 PureCart is a small grocery helper. It scores packaged foods from an Open Food Facts extract, checks a product you are curious about, and suggests simpler orders at fast food places.
 
-The score is computed in Python from the ingredient list and the nutrition numbers we actually have. Grok writes the grocery list, the short explanations, and the fast-food estimates. It does not get to invent the score.
+The score is computed in Python from the ingredient list and the nutrition numbers we actually have. Grok writes the grocery list, the short explanations, the fast-food estimates, and optional recipes. It does not get to invent the score.
+
+## How PureCart works
+
+- **Scoring is deterministic.** The PureCart score (and Certified flag) is always calculated in Python from the ingredient list, additives, NOVA group, sugar, and macros. Grok never invents or changes a score.
+- **Grok handles language.** A short tool-calling agent (using the xAI API) writes grocery lists, explanations, fast-food suggestions, meal plans, and recipes. It searches the local catalog via tools and returns structured JSON.
+- **Data sources.** Packaged products come from an Open Food Facts extract. Fast-food custom orders prefer a local ingredient database (`data/fast_food.json`) that is summed in Python; otherwise the agent uses web search for published numbers.
+- **Dietary filters.** Sidebar preferences are applied both in the agent prompt and as post-filters on the catalog results.
+- **UI.** Streamlit with a custom theme. Cards show source labels (Open Food Facts, Published by chain, Estimate) so you always know where the numbers came from.
 
 ## Run it locally
 
@@ -71,6 +79,10 @@ Currently seeded for:
 - Jimmy John's
 
 More chains or items can be added the same way.
+
+## Recipes
+
+After a grocery list is built, a "Generate recipes from this list" button asks Grok for a few simple recipes that use only items on the list.
 
 ## What is from a source, and what is an estimate
 
