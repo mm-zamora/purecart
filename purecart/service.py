@@ -18,7 +18,7 @@ from purecart.grok_client import GrokError, MissingKeyError
 from purecart.nutrition import OffClient, chain_match
 from purecart.published import match_item, published_nutrition
 from purecart.retrieval import tokens
-from purecart.schemas import CheckResult, FastFoodResult, ModelCheck
+from purecart.schemas import CheckResult, FastFoodResult, ModelCheck, Recipes
 
 
 def _user_text(messages: list[dict]) -> str:
@@ -163,6 +163,25 @@ class Service:
         if not plan.days:
             raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
         return plan
+
+    def build_recipes(self, grocery, history: list[dict]) -> Recipes:
+        if self.agent is None:
+            raise MissingKeyError()
+        if not grocery.items:
+            raise GrokError("Add a few items to the list before generating recipes.")
+        model = self.agent.recipes(history, grocery.items)
+        recipes = Recipes(recipes=[
+            {
+                "name": r.name,
+                "ingredients": r.ingredients,
+                "steps": r.steps,
+                "note": r.note,
+            }
+            for r in model.recipes
+        ])
+        if not recipes.recipes:
+            raise GrokError("Grok sent a reply I couldn't read. Try again.")
+        return recipes
 
     def find_fast_food(self, query: str, history: list[dict] | None = None) -> FastFoodResult:
         if self.agent is None:
