@@ -44,13 +44,14 @@ def match_ingredients(ingredients_text: str, chain_data: dict) -> list[dict]:
     text = _normalize(ingredients_text)
     matched = []
     seen = set()
-    for name, facts in ingredients.items():
+    # Sort longer names first so "cilantro-lime brown rice" beats "brown rice" if both match
+    names = sorted(ingredients.keys(), key=len, reverse=True)
+    for name in names:
         key = _normalize(name)
         if not key or key in seen:
             continue
-        # Prefer longer matches; simple containment for now
         if key in text:
-            matched.append({"name": name, **facts})
+            matched.append({"name": name, **ingredients[name]})
             seen.add(key)
     return matched
 
@@ -79,9 +80,12 @@ def sum_macros(matched: list[dict]) -> NutritionFacts | None:
         if item.get("serving"):
             servings.append(f"{item['name']} ({item['serving']})")
     serving = " + ".join(servings) if servings else "custom build"
+    # Only return if we actually summed something
+    if totals["calories"] <= 0:
+        return None
     return NutritionFacts(
         serving=serving[:120],
-        calories=totals["calories"] or None,
+        calories=totals["calories"],
         protein_g=totals["protein_g"] or None,
         carbs_g=totals["carbs_g"] or None,
         fat_g=totals["fat_g"] or None,
