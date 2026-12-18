@@ -4,11 +4,12 @@ import json
 
 import pytest
 
+from purecart.cart import clean_macros
 from purecart.catalog import Catalog, product_from_fields
 from purecart.grok_client import GrokError, LLMMessage, ScriptedClient, WebSearchReply
 from purecart.knowledge import KnowledgeBase
-from purecart.nutrition import OffClient, check_macros, facts_from_off_payload
-from purecart.published import published_nutrition
+from purecart.nutrition import OffClient, check_macros, facts_from_off_payload, pick_source_url
+from purecart.published import _prompt, published_nutrition
 from purecart.retrieval import HashEmbedder, ProductIndex
 from purecart.service import Service
 
@@ -78,6 +79,82 @@ def test_inconsistent_off_payload_is_not_kept():
     payload = _off_body(500, 0, 0, 0)
     assert facts_from_off_payload(payload) is None
     assert check_macros(500, 0, 0, 0) == "inconsistent"
+
+
+def test_exact_cited_url_beats_the_first_link_on_the_domain():
+    cited = [
+        "https://www.mcdonalds.com/us/es-us/full-menu.html",
+        "https://www.mcdonalds.com/us/en-us/full-menu.html",
+    ]
+    chosen = pick_source_url(cited, "https://www.mcdonalds.com/us/en-us/full-menu.html?item=bigmac")
+    assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+
+def test_without_an_exact_match_prefer_www_and_english():
+    cited = [
+        "https://dev.mcdonalds.com/us/en-us/full-menu.html",
+        "https://www.mcdonalds.com/us/es-us/full-menu.html",
+        "https://stage.mcdonalds.com/us/en-us/full-menu.html",
+        "https://www.mcdonalds.com/us/en-us/full-menu.html",
+    ]
+    chosen = pick_source_url(cited, "https://www.mcdonalds.com/nutrition")
+    assert chosen == "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+
+def test_longer_ingredient_name_is_not_double_counted():
+    from purecart.fast_food_db import load_fast_food_db, match_ingredients, sum_macros
+
+    chain = load_fast_food_db()["chipotle"]
+    matched = match_ingredients("cilantro-lime brown rice", chain)
+    names = [item["name"] for item in matched]
+    assert "cilantro-lime brown rice" in names
+    assert "brown rice" not in names
+    facts = sum_macros(matched)
+    assert facts is not None
+    assert facts.calories == 210
+
+
+def test_zero_calorie_sum_and_estimate_are_missing():
+    from purecart.fast_food_db import sum_macros
+
+    assert sum_macros([{"name": "ice", "calories": 0, "protein_g": 0}]) is None
+    assert clean_macros({"calories": 0, "protein_g": 10, "carbs_g": 0, "fat_g": 0}) is None
+    kept = clean_macros({"calories": 120, "protein_g": 8, "carbs_g": 10, "fat_g": 4})
+    assert kept is not None
+    assert kept.calories == 120
+
+
+def test_chipotle_prompt_asks_for_a_sum_of_the_ingredient_sheet():
+    text = _prompt("Chipotle", ["Chicken bowl"])
+    assert "US-Nutrition-Facts-Paper-Menu-3-2025.pdf" in text
+    assert "standard portions" in text
+
+
+def test_known_chains_show_orders_without_grok():
+    from purecart.fallback_orders import local_fast_food
+
+    chipotle = local_fast_food("Chipotle")
+    assert chipotle is not None
+    assert chipotle.orders
+    bowl = next(order for order in chipotle.orders if order.name == "Chicken bowl")
+    assert "ingredient sum" in bowl.macros.source_label
+    assert bowl.macros.calories == 180 + 210 + 130 + 20 + 25 + 5
+    assert bowl.data_source == "published"
+
+    chick = local_fast_food("chick fil a")
+    assert chick is not None and chick.restaurant == "Chick-fil-A"
+    big_mac = local_fast_food("Big Mac")
+    assert big_mac is not None
+    assert big_mac.restaurant == "McDonald's"
+    assert any(order.name == "Big Mac" for order in big_mac.orders)
+    burger = local_fast_food("Burger King")
+    assert burger is not None
+    assert burger.orders[0].macros.source_label == "Estimate"
+    assert all(order.macros.calories for order in burger.orders)
+    for name in ("Taco Bell", "Starbucks", "Panera", "Dunkin'", "Subway", "Wendy's"):
+        found = local_fast_food(name)
+        assert found is not None and found.restaurant == name
+        assert found.orders
 
 
 def test_published_chipotle_page_is_labeled_and_linked():
@@ -196,7 +273,7 @@ def test_fast_food_page_uses_the_cited_nutrition():
     index.build()
     order = {
         "name": "Chicken bowl",
-        "ingredients": "chicken, rice, black beans, salsa",
+        "ingredients": "quinoa, avocado, lime crema",
         "why": "A simpler bowl.",
         "serving": "1 bowl",
         "calories": 900,

@@ -72,6 +72,8 @@ def render_cart() -> None:
             st.session_state.cart = built_cart
             st.session_state.plan = None
             st.session_state.swap_for = None
+            st.session_state.list_recipes = None
+            st.session_state.list_recipes_intro = ""
             reply = built_cart.intro or "Here's the list."
         st.session_state.cart_messages.append({"role": "assistant", "content": reply})
     except GrokError as exc:
@@ -131,6 +133,13 @@ def _render_list(grocery, plan) -> None:
         _render_plan(grocery, plan)
 
     if grocery.items:
+        if st.button("Generate recipes from this list", key="gen-recipes"):
+            _build_recipes(grocery)
+        recipes = st.session_state.get("list_recipes") or []
+        if recipes:
+            _render_recipes(recipes, st.session_state.get("list_recipes_intro") or "")
+
+    if grocery.items:
         _downloads(grocery, plan)
 
 
@@ -151,6 +160,44 @@ def _swap_box(item_id: str) -> None:
         swap_item(st.session_state.cart, st.session_state.plan, item_id, labels[choice])
         st.session_state.swap_for = None
         st.rerun()
+
+
+def _build_recipes(grocery) -> None:
+    st.session_state.cart_messages.append(
+        {"role": "user", "content": "Generate recipes from this list."}
+    )
+    if not get_api_key():
+        st.session_state.cart_note = MissingKeyError().message
+        st.rerun()
+    try:
+        with st.spinner("Generating recipes…"):
+            service = get_service()
+            intro, recipes = service.build_list_recipes(grocery, st.session_state.cart_messages)
+        st.session_state.list_recipes = recipes
+        st.session_state.list_recipes_intro = intro
+        st.session_state.cart_note = ""
+    except GrokError as exc:
+        st.session_state.cart_note = exc.message
+    st.rerun()
+
+
+def _render_recipes(recipes, intro: str) -> None:
+    st.markdown('<p class="pc-group">Recipes</p>', unsafe_allow_html=True)
+    st.caption("Generated from items on your list. Totals are added up in the app.")
+    if intro:
+        st.write(intro)
+    for recipe in recipes:
+        label = recipe.title
+        if recipe.totals.counted:
+            label += f" · {recipe.totals.calories:.0f} kcal"
+        with st.expander(label):
+            if recipe.note:
+                st.write(recipe.note)
+            for use in recipe.uses:
+                st.write(f"{use.name} × {use.servings:g}")
+            for index, step in enumerate(recipe.steps, start=1):
+                st.write(f"{index}. {step}")
+            st.caption(recipe.totals.caption)
 
 
 def _build_plan(grocery) -> None:

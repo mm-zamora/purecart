@@ -53,10 +53,18 @@ def match_ingredients(ingredients_text: str, chain_data: dict) -> list[dict]:
         if key in text:
             matched.append({"name": name, **ingredients[name]})
             seen.add(key)
+            # Drop the span so a shorter name inside it (brown rice vs
+            # cilantro-lime brown rice) is not summed a second time.
+            text = text.replace(key, " ")
     return matched
 
 
-def sum_macros(matched: list[dict]) -> NutritionFacts | None:
+def sum_macros(
+    matched: list[dict],
+    *,
+    source_url: str = "",
+    source_label: str = "Published by chain (ingredient sum)",
+) -> NutritionFacts | None:
     if not matched:
         return None
     totals = {
@@ -93,6 +101,6 @@ def sum_macros(matched: list[dict]) -> NutritionFacts | None:
         sugar_g=totals["sugar_g"] or None,
         sodium_mg=totals["sodium_mg"] or None,
         source="published",
-        source_label="Published by chain (ingredient sum)",
-        source_url="",
+        source_label=source_label,
+        source_url=source_url,
     )

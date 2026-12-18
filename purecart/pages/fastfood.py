@@ -4,7 +4,8 @@ import streamlit as st
 
 from purecart.cart import fast_food_note
 from purecart.exports import orders_text
-from purecart.grok_client import GrokError, MissingKeyError, get_api_key
+from purecart.fallback_orders import local_fast_food, no_key_message
+from purecart.grok_client import GrokError, get_api_key
 from purecart.my_cart import looks_like_cart_command
 from purecart.pages.common import (
     example_banner,
@@ -37,20 +38,27 @@ def render_fast_food() -> None:
     prompt = st.chat_input("Chipotle, Chick-fil-A, McDonald's…")
     if not prompt:
         if result is None:
-            st.caption("There is no fast-food dataset here, so these orders are estimates.")
+            st.caption(
+                "Chipotle, McDonald's, Chick-fil-A, Wendy's, Burger King, Taco Bell, "
+                "Subway, Starbucks, Panera, and Dunkin' show orders here without a key."
+            )
         return
 
     if looks_like_cart_command(prompt):
         handle_cart_command(prompt, st.session_state.ff_messages, "ff_note")
     st.session_state.ff_messages.append({"role": "user", "content": prompt})
     st.session_state.ff_note = ""
-    if not get_api_key():
-        st.session_state.ff_note = MissingKeyError().message
+    ready = local_fast_food(prompt) if not get_api_key() else None
+    if ready is None and not get_api_key():
+        st.session_state.ff_note = no_key_message()
         st.rerun()
     try:
-        with st.spinner("Checking the menu…"):
-            service = get_service()
-            result = service.find_fast_food(prompt, st.session_state.ff_messages)
+        if ready is not None:
+            result = ready
+        else:
+            with st.spinner("Checking the menu…"):
+                service = get_service()
+                result = service.find_fast_food(prompt, st.session_state.ff_messages)
         st.session_state.ff_result = result
         count = len(result.orders)
         reply = f"Here are {count} orders at {result.restaurant}, ranked on the fast-food rubric."

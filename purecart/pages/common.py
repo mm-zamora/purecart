@@ -310,6 +310,8 @@ def init_state() -> None:
         "my_cart_recipes_intro": "",
         "my_cart_plan": None,
         "my_cart_plan_cards": None,
+        "list_recipes": None,
+        "list_recipes_intro": "",
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -338,8 +340,9 @@ def sidebar() -> str:
     )
     st.session_state.preferences = selected
 
+    st.sidebar.markdown("---")
     if get_api_key():
-        st.sidebar.caption("Grok key found.")
+        st.sidebar.caption("🤖 Grok agent ready")
     else:
         st.sidebar.caption("No Grok key yet. Dataset search still works.")
     return page
