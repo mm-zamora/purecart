@@ -3,6 +3,7 @@
 import streamlit as st
 
 from purecart.grok_client import GrokError
+from purecart.my_cart import looks_like_cart_command
 from purecart.pages.common import (
     example_banner,
     get_service,
@@ -10,6 +11,11 @@ from purecart.pages.common import (
     page_heading,
     render_card,
     show_note,
+)
+from purecart.pages.mycart import (
+    handle_cart_command,
+    render_add_control,
+    render_ingredient_adds,
 )
 
 INTRO = "Look up a grocery product or a restaurant item and see how it scores."
@@ -39,6 +45,8 @@ def render_check() -> None:
 
 
 def _lookup(prompt: str) -> None:
+    if looks_like_cart_command(prompt):
+        handle_cart_command(prompt, st.session_state.check_messages, "check_note")
     st.session_state.check_messages.append({"role": "user", "content": prompt})
     st.session_state.check_note = ""
     try:
@@ -68,6 +76,7 @@ def _show_result(result) -> None:
         st.markdown(f"**{result.message}**")
         for card in result.choices:
             render_card(card)
+            render_add_control(card, key=f"check-choice-{card.id}")
             label = f"Use {card.name} · {card.brand}"
             if st.button(label, key=f"choice-{card.id}"):
                 _lookup(f"{card.brand} {card.name}")
@@ -76,8 +85,11 @@ def _show_result(result) -> None:
         show_note(result.message)
     if result.card is not None:
         render_card(result.card)
+        render_add_control(result.card, key=f"check-add-{result.card.id}")
+        render_ingredient_adds(result.card)
     if result.alternatives:
         st.markdown('<p class="pc-group">Cleaner options</p>', unsafe_allow_html=True)
         for card in result.alternatives:
             render_card(card)
+            render_add_control(card, key=f"check-alt-{card.id}")
     st.caption("Highlighted ingredients are the ones the rules flagged.")

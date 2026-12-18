@@ -5,16 +5,19 @@ import json
 from pydantic import ValidationError
 
 from purecart.grok_client import GrokError, assistant_dict, parse_model
+from purecart.my_cart import cart_snapshot
 from purecart.preferences import preference_summary
 from purecart.retrieval import mentioned_store
 from purecart.schemas import (
     ModelCart,
+    ModelCartReply,
     ModelCheck,
     ModelExplain,
     ModelFastFood,
     ModelPlan,
+    ModelRecipes,
 )
-from purecart.tools import TOOLS, ToolKit
+from purecart.tools import ToolKit, tools_for
 
 _SYSTEM = """You are PureCart, a grocery helper for someone trying to eat a little cleaner.
 
@@ -22,6 +25,8 @@ Use the tools for anything about a packaged product. Do not invent barcodes.
 Never invent a PureCart score. The score comes back from the tools, and the app computes it again.
 If search_products has no real match, say the item is an estimate.
 Prefer certified products for a grocery list.
+My Cart is the shopper's saved list. Change it only with add_to_cart, remove_from_cart,
+or clear_cart, and only when those tools are available.
 Write plain sentences. Do not give medical advice.
 When you are finished with tools, reply with one JSON object and no other text.
 """
@@ -38,13 +43,22 @@ class Agent:
         store: str | None,
         days: int,
         preferences: list[str] | None = None,
+        saved_cart: list[dict] | None = None,
     ) -> ModelCart:
         store_line = store or "no store named"
         prefs = preference_summary(preferences or [])
         pref_line = f" Dietary preferences: {prefs}." if prefs else ""
+        saved_line = ""
+        if saved_cart:
+            saved_line = (
+                " The shopper already saved these in My Cart, which is separate from "
+                "the list you are building: "
+                + json.dumps(saved_cart)
+                + ". Do not add or remove My Cart items in this step."
+            )
         instructions = (
             f"Build a grocery list from the conversation. Store to prefer: {store_line}. "
-            f"Time window: {days} days.{pref_line} "
+            f"Time window: {days} days.{pref_line}{saved_line} "
             "Call search_products with certified_only true for each kind of food you need "
             "(proteins, produce, grains, dairy or alternatives, snacks, drinks, pantry). "
             "The dataset is packaged food, so produce will mostly be frozen vegetables, "
@@ -79,6 +93,47 @@ class Agent:
             "Do not compute daily calorie totals. The app adds those up."
         )
         return self._run(history, instructions, ModelPlan)
+
+    def cart_command(self, history: list[dict]) -> str:
+        """Add, remove, or describe My Cart. The tools mutate the cart object."""
+        snapshot = cart_snapshot(self.tools.cart)
+        instructions = (
+            "The shopper is talking about My Cart, the saved shopping cart. "
+            "It is separate from any suggested grocery list. "
+            f"Current My Cart: {json.dumps(snapshot)}. "
+            "If they want to add something, call search_products, then add_to_cart "
+            "with the barcode the tool returned. If they only give a name, add_to_cart "
+            "can search too. If they want to remove something, call remove_from_cart "
+            "with the name or brand they used, such as Skippy. "
+            "If they want the cart emptied, call clear_cart. "
+            "If they ask what is in the cart, call view_cart. "
+            "Do not invent barcodes. Do not change the PureCart score. "
+            'Reply with JSON: {"reply": "one or two sentences saying what changed"}.'
+        )
+        self.tools.cart_tools = True
+        try:
+            parsed = self._run(history, instructions, ModelCartReply, include_cart=True)
+        finally:
+            self.tools.cart_tools = False
+        reply = (parsed.reply or "").strip()
+        return reply or "Updated My Cart."
+
+    def recipes(self, history: list[dict], cards) -> ModelRecipes:
+        catalog = [
+            {"code": card.id, "name": card.name, "aisle": card.group}
+            for card in cards
+        ]
+        instructions = (
+            "Write 2 or 3 simple recipes that use what is already in My Cart. "
+            "Use only these products: "
+            + json.dumps(catalog)
+            + ". Reply with JSON: "
+            '{"intro": "one sentence", "recipes": [{"title": "", "servings": 2, '
+            '"note": "", "steps": ["short step"], "uses": [{"code": "the code above", '
+            '"servings": 1}]}]}. '
+            "Do not invent products. Do not compute calorie totals. The app adds those up."
+        )
+        return self._run(history, instructions, ModelRecipes)
 
     def explain_product(self, product, history: list[dict]) -> ModelExplain:
         flags = ", ".join(product.score.disqualifiers) or "none"
@@ -134,8 +189,9 @@ class Agent:
         )
         return self._run(history, instructions, ModelFastFood)
 
-    def _run(self, history, instructions: str, schema):
+    def _run(self, history, instructions: str, schema, *, include_cart: bool = False):
         messages = [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": instructions}]
+        offered = tools_for(include_cart)
         for message in history[-8:]:
             role = message.get("role")
             content = message.get("content")
@@ -143,7 +199,7 @@ class Agent:
                 messages.append({"role": role, "content": content})
 
         for _ in range(4):
-            reply = self.client.complete(messages, tools=TOOLS, json_mode=False)
+            reply = self.client.complete(messages, tools=offered, json_mode=False)
             if not reply.tool_calls:
                 return self._parse(messages, reply, schema)
             messages.append(assistant_dict(reply))

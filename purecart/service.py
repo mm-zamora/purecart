@@ -15,6 +15,7 @@ from purecart.cart import (
 )
 from purecart.fast_food_db import find_chain, match_ingredients, sum_macros
 from purecart.grok_client import GrokError, MissingKeyError
+from purecart.my_cart import hydrate_recipes, line_to_card
 from purecart.nutrition import OffClient, chain_match
 from purecart.published import match_item, published_nutrition
 from purecart.retrieval import tokens
@@ -136,14 +137,21 @@ class Service:
             )
         return CheckResult(kind="card", card=card, alternatives=alternatives)
 
-    def build_cart(self, history: list[dict], preferences: list[str] | None = None):
+    def build_cart(
+        self,
+        history: list[dict],
+        preferences: list[str] | None = None,
+        saved_cart: list[dict] | None = None,
+    ):
         if self.agent is None:
             raise MissingKeyError()
         text = _user_text(history)
         days = infer_days(text)
         store = store_from_history(history)
         prefs = list(preferences or [])
-        model = self.agent.grocery(history, store, days, preferences=prefs)
+        model = self.agent.grocery(
+            history, store, days, preferences=prefs, saved_cart=saved_cart
+        )
         grocery = hydrate_cart(model, self.catalog, text, store, days, preferences=prefs)
         self._fill_nutrition(grocery)
         # Text-based vegan/vegetarian still mentioned if present and not already covered
@@ -163,6 +171,57 @@ class Service:
         if not plan.days:
             raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
         return plan
+
+    def apply_cart_command(self, history: list[dict], cart) -> str:
+        """Natural-language add and remove. Mutates `cart` through the tools."""
+        if self.agent is None:
+            raise MissingKeyError()
+        self.agent.tools.cart = cart
+        return self.agent.cart_command(history)
+
+    def certified_alternative(self, line):
+        """Best PureCart Certified dataset swap for one saved line, or None."""
+        product = self.catalog.get(line.barcode) if getattr(line, "barcode", "") else None
+        if product is not None:
+            for hit in self.index.alternatives(product, limit=3):
+                if hit.score.certified and hit.code != product.code:
+                    return hit
+        query = f"{getattr(line, 'brand', '')} {getattr(line, 'name', '')}".strip()
+        if not query:
+            return None
+        for hit in self.index.search(query, limit=8, certified_only=True):
+            if not hit.score.certified:
+                continue
+            if getattr(line, "barcode", "") and hit.code == line.barcode:
+                continue
+            return hit
+        return None
+
+    def plan_from_saved_cart(self, cart, history: list[dict] | None = None, days: int = 3):
+        if self.agent is None:
+            raise MissingKeyError()
+        cards = [line_to_card(line) for line in cart.lines]
+        if not cards:
+            raise GrokError("Add a few items to My Cart before building a plan.")
+        history = history or [{"role": "user", "content": "Plan meals from what is in my cart."}]
+        model = self.agent.meal_plan(history, cards, max(1, min(7, int(days))))
+        plan = hydrate_plan(model, cards)
+        if not plan.days:
+            raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
+        return cards, plan
+
+    def recipes_from_saved_cart(self, cart, history: list[dict] | None = None):
+        if self.agent is None:
+            raise MissingKeyError()
+        cards = [line_to_card(line) for line in cart.lines]
+        if not cards:
+            raise GrokError("Add a few items to My Cart before writing recipes.")
+        history = history or [{"role": "user", "content": "Give me recipes from what is in my cart."}]
+        model = self.agent.recipes(history, cards)
+        intro, recipes = hydrate_recipes(model, cards)
+        if not recipes:
+            raise GrokError("Grok sent a reply I couldn't read. Try rephrasing your request.")
+        return intro, recipes
 
     def find_fast_food(self, query: str, history: list[dict] | None = None) -> FastFoodResult:
         if self.agent is None:

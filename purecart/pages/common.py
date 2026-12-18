@@ -5,6 +5,7 @@ import html
 import streamlit as st
 
 from purecart.grok_client import build_client, get_api_key
+from purecart.my_cart import ShoppingCart
 from purecart.preferences import DIET_LABELS, DIET_OPTIONS
 from purecart.service import Service
 
@@ -181,10 +182,103 @@ section[data-testid="stSidebar"] h3 {
 .stMultiSelect > div > div {
   border-radius: 12px;
 }
+.pc-cart-summary {
+  color: #5f736c;
+  font-size: 0.92rem;
+  margin: 0.15rem 0 0.75rem;
+}
+.pc-cart-qty {
+  text-align: center;
+  margin: 0.35rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #0d2b22;
+}
+.pc-cart-badge {
+  position: absolute;
+  top: -0.28rem;
+  right: -0.18rem;
+  z-index: 2;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: #059669;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px #ffffff;
+  pointer-events: none;
+}
+.stElementContainer:has(.pc-cart-badge) {
+  position: fixed !important;
+  top: 3.25rem;
+  right: 0.95rem;
+  z-index: 1000003;
+  width: 4.8rem !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  pointer-events: none;
+}
+.st-key-my_cart_toggle {
+  position: fixed !important;
+  top: 3.45rem;
+  right: 1rem;
+  z-index: 1000002;
+  width: 4.85rem !important;
+  margin: 0 !important;
+}
+.st-key-my_cart_toggle [data-testid="stButton"] button {
+  width: 4.85rem !important;
+  min-height: 4.35rem !important;
+  height: auto !important;
+  border-radius: 16px !important;
+  border: 1px solid #d7ebe3 !important;
+  background: #ffffff !important;
+  color: #0d2b22 !important;
+  box-shadow: 0 8px 22px rgba(13, 43, 34, 0.1);
+  padding: 0.4rem 0.3rem 0.38rem !important;
+}
+.st-key-my_cart_toggle button [data-has-shortcut] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.02rem !important;
+}
+.st-key-my_cart_toggle [data-testid="stIconMaterial"] {
+  font-size: 1.35rem !important;
+  color: #059669;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.st-key-my_cart_toggle [data-testid="stButton"] p {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: #0d2b22 !important;
+  margin: 0 !important;
+  line-height: 1.15 !important;
+  text-align: center;
+}
+.st-key-my_cart_panel {
+  background: #ffffff;
+  border: 1px solid #e4ebe7 !important;
+  border-radius: 20px !important;
+  padding: 0.85rem 1rem 0.35rem !important;
+  margin: 0 0 1rem !important;
+  box-shadow: 0 1px 3px rgba(13, 43, 34, 0.04), 0 8px 24px rgba(13, 43, 34, 0.05);
+}
 @media (max-width: 640px) {
   .pc-macros { grid-template-columns: repeat(2, 1fr); }
   .block-container { padding-left: 1rem; padding-right: 1rem; }
   h1 { font-size: 1.85rem; }
+  .st-key-my_cart_toggle { top: 3.15rem; right: 0.55rem; }
+  .stElementContainer:has(.pc-cart-badge) { top: 2.95rem; right: 0.5rem; }
 }
 """
 
@@ -208,6 +302,14 @@ def init_state() -> None:
         "swap_for": None,
         "example_loaded": False,
         "preferences": [],
+        "my_cart": ShoppingCart(),
+        "my_cart_open": False,
+        "my_cart_note": "",
+        "my_cart_flash": "",
+        "my_cart_recipes": None,
+        "my_cart_recipes_intro": "",
+        "my_cart_plan": None,
+        "my_cart_plan_cards": None,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
