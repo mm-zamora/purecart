@@ -9,6 +9,9 @@ from purecart.my_cart import ShoppingCart
 from purecart.preferences import DIET_LABELS, DIET_OPTIONS
 from purecart.service import Service
 
+# Sidebar pages. My Cart is a view, not one of these radios.
+PAGES = ("Smart Cart", "Product Check", "Fast Food Finder")
+
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -194,6 +197,26 @@ section[data-testid="stSidebar"] h3 {
   font-weight: 600;
   color: #0d2b22;
 }
+.st-key-my_cart_back {
+  margin: 0 0 0.15rem;
+}
+.st-key-my_cart_back [data-testid="stButton"] button {
+  background: transparent !important;
+  border: none !important;
+  color: #059669 !important;
+  box-shadow: none !important;
+  padding: 0.1rem 0.4rem 0.1rem 0 !important;
+}
+.st-key-my_cart_back [data-testid="stButton"] button:hover {
+  background: #ecfdf5 !important;
+  border: none !important;
+  color: #047857 !important;
+}
+.st-key-my_cart_back [data-testid="stButton"] button p {
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  color: #059669 !important;
+}
 .pc-cart-badge {
   position: absolute;
   top: -0.28rem;
@@ -265,14 +288,6 @@ section[data-testid="stSidebar"] h3 {
   line-height: 1.15 !important;
   text-align: center;
 }
-.st-key-my_cart_panel {
-  background: #ffffff;
-  border: 1px solid #e4ebe7 !important;
-  border-radius: 20px !important;
-  padding: 0.85rem 1rem 0.35rem !important;
-  margin: 0 0 1rem !important;
-  box-shadow: 0 1px 3px rgba(13, 43, 34, 0.04), 0 8px 24px rgba(13, 43, 34, 0.05);
-}
 @media (max-width: 640px) {
   .pc-macros { grid-template-columns: repeat(2, 1fr); }
   .block-container { padding-left: 1rem; padding-right: 1rem; }
@@ -304,6 +319,11 @@ def init_state() -> None:
         "preferences": [],
         "my_cart": ShoppingCart(),
         "my_cart_open": False,
+        "my_cart_just_opened": False,
+        "my_cart_leave_requested": False,
+        "my_cart_return_page": "Smart Cart",
+        "my_cart_messages": [],
+        "nav_page": "Smart Cart",
         "my_cart_note": "",
         "my_cart_flash": "",
         "my_cart_recipes": None,
@@ -318,14 +338,79 @@ def init_state() -> None:
             st.session_state[key] = value
 
 
+def open_my_cart_view() -> None:
+    """Show My Cart instead of the current page on the next view resolution."""
+    st.session_state.my_cart_open = True
+    st.session_state.my_cart_just_opened = True
+
+
+def request_leave_my_cart() -> None:
+    """Return to the page My Cart was opened from, on the next view resolution."""
+    st.session_state.my_cart_leave_requested = True
+
+
+def resolve_main_view(state) -> str:
+    """Choose the main area: one sidebar page, or the dedicated My Cart view.
+
+    Opening My Cart clears the Pages radio. The next click on any page,
+    including the page the shopper came from, leaves My Cart. A cleared
+    radio is None, which Streamlit allows when that value is set explicitly.
+    """
+    if state.get("my_cart_leave_requested"):
+        state["my_cart_leave_requested"] = False
+        state["my_cart_open"] = False
+        state["my_cart_just_opened"] = False
+        page = _page_or_default(state.get("my_cart_return_page"))
+        state["my_cart_return_page"] = page
+        state["nav_page"] = page
+        return page
+
+    if state.get("my_cart_just_opened"):
+        nav = state.get("nav_page")
+        if nav in PAGES:
+            state["my_cart_return_page"] = nav
+        elif state.get("my_cart_return_page") not in PAGES:
+            state["my_cart_return_page"] = "Smart Cart"
+        state["my_cart_just_opened"] = False
+        state["my_cart_open"] = True
+        state["nav_page"] = None
+        return "my_cart"
+
+    if state.get("my_cart_open"):
+        nav = state.get("nav_page")
+        if nav in PAGES:
+            state["my_cart_open"] = False
+            state["my_cart_just_opened"] = False
+            state["my_cart_return_page"] = nav
+            return nav
+        return "my_cart"
+
+    nav = state.get("nav_page")
+    if nav in PAGES:
+        return nav
+    page = _page_or_default(state.get("my_cart_return_page"))
+    state["nav_page"] = page
+    return page
+
+
+def _page_or_default(page) -> str:
+    if page in PAGES:
+        return page
+    return "Smart Cart"
+
+
 def sidebar() -> str:
+    view = resolve_main_view(st.session_state)
     st.sidebar.markdown("### PureCart")
     st.sidebar.caption("Shop a little cleaner.")
-    page = st.sidebar.radio(
+    st.sidebar.radio(
         "Pages",
-        ["Smart Cart", "Product Check", "Fast Food Finder"],
+        list(PAGES),
         label_visibility="collapsed",
+        key="nav_page",
     )
+    if view == "my_cart":
+        st.sidebar.caption("Select a page to leave My Cart.")
 
     st.sidebar.markdown("---")
     st.sidebar.markdown("**Dietary preferences**")
@@ -345,7 +430,7 @@ def sidebar() -> str:
         st.sidebar.caption("🤖 Grok agent ready")
     else:
         st.sidebar.caption("No Grok key yet. Dataset search still works.")
-    return page
+    return view
 
 
 def show_note(text: str) -> None:

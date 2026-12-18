@@ -1,4 +1,4 @@
-"""My Cart: the saved list in the corner of every page."""
+"""My Cart: a saved list that opens as its own view."""
 
 import html
 
@@ -22,10 +22,18 @@ from purecart.my_cart import (
     replace_with_product,
     summary_line,
 )
-from purecart.pages.common import get_service, show_note
+from purecart.pages.common import (
+    PAGES,
+    get_service,
+    open_my_cart_view,
+    page_heading,
+    request_leave_my_cart,
+    show_note,
+)
 
 
 def render_my_cart_chrome() -> None:
+    """Top-right cart button and live count. Drawn on every page."""
     cart = st.session_state.my_cart
     count = sum(int(line.quantity) for line in cart.lines)
     st.markdown(
@@ -39,11 +47,24 @@ def render_my_cart_chrome() -> None:
         help="Open My Cart",
         width="stretch",
     ):
-        st.session_state.my_cart_open = not st.session_state.my_cart_open
+        open_my_cart_view()
         st.rerun()
-    if st.session_state.get("my_cart_open"):
-        with st.container(border=True, key="my_cart_panel"):
-            _render_panel(cart)
+
+
+def render_my_cart_view() -> None:
+    """The saved list, alone. The page it was opened from is not drawn under it."""
+    origin = st.session_state.get("my_cart_return_page") or "Smart Cart"
+    if origin not in PAGES:
+        origin = "Smart Cart"
+    if st.button(f"← Back to {origin}", key="my_cart_back"):
+        request_leave_my_cart()
+        st.rerun()
+    page_heading(
+        "My Cart",
+        "Review saved items, change quantities, and take the list with you.",
+    )
+    _render_panel(st.session_state.my_cart)
+    _render_cart_chat()
 
 
 def render_add_control(card, *, key: str) -> None:
@@ -67,7 +88,7 @@ def render_add_all(cards) -> None:
     if st.button("Add all to cart", key="add-all-cart"):
         add_cards(st.session_state.my_cart, cards)
         st.session_state.my_cart_flash = "all"
-        st.session_state.my_cart_open = True
+        open_my_cart_view()
         st.rerun()
     if st.session_state.get("my_cart_flash") == "all":
         st.caption("Added")
@@ -116,15 +137,24 @@ def handle_cart_command(prompt: str, messages: list, note_key: str) -> None:
             reply = service.apply_cart_command(messages, st.session_state.my_cart)
         messages.append({"role": "assistant", "content": reply})
         st.session_state[note_key] = ""
-        st.session_state.my_cart_open = True
+        open_my_cart_view()
         st.session_state.my_cart_note = ""
     except GrokError as exc:
         st.session_state[note_key] = exc.message
     st.rerun()
 
 
+def _render_cart_chat() -> None:
+    messages = st.session_state.my_cart_messages
+    for message in messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+    prompt = st.chat_input("Add Greek yogurt to my cart, or remove Skippy")
+    if prompt:
+        handle_cart_command(prompt, messages, "my_cart_note")
+
+
 def _render_panel(cart) -> None:
-    st.markdown('<p class="pc-name">My Cart</p>', unsafe_allow_html=True)
     st.markdown(
         f'<p class="pc-cart-summary">{html.escape(summary_line(cart))}</p>',
         unsafe_allow_html=True,
