@@ -5,6 +5,7 @@ import streamlit as st
 from purecart.cart import fast_food_note
 from purecart.exports import orders_text
 from purecart.grok_client import GrokError, MissingKeyError, get_api_key
+from purecart.my_cart import looks_like_cart_command
 from purecart.pages.common import (
     example_banner,
     get_service,
@@ -13,6 +14,7 @@ from purecart.pages.common import (
     render_card,
     show_note,
 )
+from purecart.pages.mycart import handle_cart_command
 
 INTRO = "Find the least processed things you can actually order at a chain."
 
@@ -38,6 +40,8 @@ def render_fast_food() -> None:
             st.caption("There is no fast-food dataset here, so these orders are estimates.")
         return
 
+    if looks_like_cart_command(prompt):
+        handle_cart_command(prompt, st.session_state.ff_messages, "ff_note")
     st.session_state.ff_messages.append({"role": "user", "content": prompt})
     st.session_state.ff_note = ""
     if not get_api_key():

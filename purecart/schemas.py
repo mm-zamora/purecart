@@ -225,3 +225,25 @@ class ModelFastFood(_Loose):
     restaurant: str = ""
     note: str = ""
     orders: list[ModelOrder] = Field(default_factory=list)
+
+
+class ModelCartReply(_Loose):
+    reply: str = ""
+
+
+class ModelRecipeUse(_Loose):
+    code: str = ""
+    servings: float = 1
+
+
+class ModelRecipe(_Loose):
+    title: str = "Recipe"
+    servings: int = 2
+    note: str = ""
+    steps: list[str] = Field(default_factory=list)
+    uses: list[ModelRecipeUse] = Field(default_factory=list)
+
+
+class ModelRecipes(_Loose):
+    intro: str = ""
+    recipes: list[ModelRecipe] = Field(default_factory=list)

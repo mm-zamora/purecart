@@ -8,6 +8,7 @@ from purecart.cart import daily_totals, plan_question, remove_item, swap_item
 from purecart.config import GROUP_ORDER
 from purecart.exports import grocery_csv, grocery_pdf, grocery_text
 from purecart.grok_client import GrokError, MissingKeyError, get_api_key
+from purecart.my_cart import cart_snapshot, looks_like_cart_command
 from purecart.pages.common import (
     example_banner,
     get_service,
@@ -16,6 +17,7 @@ from purecart.pages.common import (
     render_card,
     show_note,
 )
+from purecart.pages.mycart import handle_cart_command, render_add_all, render_add_control
 
 INTRO = "Describe how you want to eat, and I'll build a grocery list from real packaged products."
 
@@ -45,6 +47,8 @@ def render_cart() -> None:
             st.caption("Try something like “high protein snacks and breakfasts for about a week.”")
         return
 
+    if looks_like_cart_command(prompt):
+        handle_cart_command(prompt, st.session_state.cart_messages, "cart_note")
     st.session_state.cart_messages.append({"role": "user", "content": prompt})
     st.session_state.cart_note = ""
     if not get_api_key():
@@ -59,7 +63,12 @@ def render_cart() -> None:
             reply = "Here's a day-by-day plan using only the list. Totals are added up in the app."
         else:
             prefs = st.session_state.get("preferences", [])
-            built_cart = service.build_cart(st.session_state.cart_messages, preferences=prefs)
+            saved = cart_snapshot(st.session_state.my_cart)
+            built_cart = service.build_cart(
+                st.session_state.cart_messages,
+                preferences=prefs,
+                saved_cart=saved or None,
+            )
             st.session_state.cart = built_cart
             st.session_state.plan = None
             st.session_state.swap_for = None
@@ -80,13 +89,16 @@ def _render_list(grocery, plan) -> None:
         grouped.setdefault(card.group, []).append(card)
     if not grocery.items:
         st.caption("Nothing certified matched that request yet.")
+    render_add_all(grocery.items)
     for group, cards in grouped.items():
         if not cards:
             continue
         st.markdown(f'<p class="pc-group">{group.capitalize()}</p>', unsafe_allow_html=True)
         for card in cards:
             render_card(card)
-            remove_col, swap_col, _rest = st.columns([1, 1, 2])
+            add_col, remove_col, swap_col, _rest = st.columns([1.25, 1, 1, 1.4])
+            with add_col:
+                render_add_control(card, key=f"cart-add-{card.id}")
             if remove_col.button("Remove", key=f"rm-{card.id}"):
                 grocery, plan = remove_item(grocery, plan, card.id)
                 st.session_state.cart = grocery
